@@ -114,7 +114,7 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   const navigate = async (mode, width = 1280) => {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 }, sessionId);
     const ready = loaded();
-    await send("Page.navigate", { url: `${base}?mode=${mode}` }, sessionId);
+    await send("Page.navigate", { url: mode === "live" ? process.env.LIVE_SITE_URL : `${base}?mode=${mode}` }, sessionId);
     await ready;
     await evaluate(`new Promise((resolve, reject) => {
       const ready = () => document.querySelector('#module-grid')?.getAttribute('aria-busy') === 'false';
@@ -184,4 +184,16 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   await guideLoaded;
   await check(`document.title.includes('Авторам') && document.querySelector('h1').textContent === 'Предложить модуль'`);
   assert.equal((await fetch(`${base}author-guide.html`)).status, 200);
+  if (process.env.LIVE_SITE_URL) {
+    for (const width of [1280, 390]) {
+      await navigate("live", width);
+      await check(`document.querySelector('#load-error').hidden && document.querySelectorAll('.module-card').length === 3`);
+      await check(`document.documentElement.scrollWidth <= innerWidth`);
+      await check(`[...document.querySelectorAll('.module-id')].map(el => el.textContent).sort().join(',') === 'dev.moduled.ad_block,dev.moduled.always_on_banner,dev.moduled.region'`);
+      await check(`document.querySelectorAll('.module-actions a.btn-filled').length === 3`);
+      await evaluate(`document.querySelector('#catalog').scrollIntoView({behavior:'instant'})`);
+      await screenshot(width === 1280 ? "live-desktop" : "live-mobile");
+    }
+    t.diagnostic(`Public GitHub Pages rendered all three approved modules: ${process.env.LIVE_SITE_URL}`);
+  }
 });

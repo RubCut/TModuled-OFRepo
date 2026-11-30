@@ -6,10 +6,10 @@
 Clipboard, Sample и In-app manager исключены по решению владельца.
 Файлы хранятся непосредственно в Git, а не загружаются со стороннего хостинга.
 
-Планируемый адрес после включения Pages:
+Работающий сайт GitHub Pages:
 <https://rubcut.github.io/TModuled-OFRepo/>.
 Индекс для приложения: <https://rubcut.github.io/TModuled-OFRepo/catalog.json>.
-Наличие этих адресов в конфигурации не означает, что сайт уже опубликован.
+Сайт, индекс и скачивание всех трёх ZIP проверены по публичным HTTPS-адресам.
 Приложение пока не изменяется; подключение по умолчанию — следующий этап.
 
 ## Локальная проверка
@@ -26,6 +26,13 @@ npm run preview
 Сборка не требует сети и не выполняет код модулей.
 Браузерные тесты используют локальный Chromium/Chrome (`BROWSER_BIN` для другого пути);
 без браузера пропускаются, но CI требует их через `REQUIRE_BROWSER=1`.
+
+Проверка опубликованной версии:
+
+```sh
+python3 scripts/verify_public.py
+LIVE_SITE_URL=https://rubcut.github.io/TModuled-OFRepo/ REQUIRE_BROWSER=1 npm test
+```
 
 ## Структура
 
@@ -103,12 +110,14 @@ java -Xmx128m --class-path sources/standard-modules-2026-11-30/core/build/classe
 
 ## Публикация GitHub Pages
 
-1. После проверки файлов создать первоначальный коммит в `main` и отправить его в GitHub.
-2. В **Settings → Pages → Build and deployment → Source** выбрать **GitHub Actions**.
+1. Изменения публикуются push в `main` после проверки файлов.
+2. В **Settings → Pages → Build and deployment → Source** уже выбран **GitHub Actions**.
 3. Workflow `Pages` проверяет PR без публикации. Push в `main` либо ручной запуск
    с `main` проверяет файлы и публикует `dist/` через Pages environment.
 4. После успешного deployment проверить сайт, `catalog.json`, descriptor и SHA-256
    скачанного ZIP по реальному HTTPS-адресу. Локальная сборка не подтверждает deployment.
+   Задача `verify-public` делает это автоматически и открывает реальный сайт в Chromium
+   при desktop/mobile-размерах. Все внешние Actions закреплены на конкретных commit SHA.
 
 Workflow не вызывает API изменения настроек репозитория, не делает коммиты,
 не пушит файлы и не создаёт releases. При ошибке проверки новая версия не публикуется.
