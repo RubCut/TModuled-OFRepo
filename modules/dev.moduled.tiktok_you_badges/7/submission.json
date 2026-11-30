@@ -1,0 +1,11 @@
+{
+  "issue": "https://github.com/RubCut/TModuled-OFRepo/issues/1",
+  "issueUpdatedAt": "2026-11-30T17:37:06Z",
+  "submittedBy": "RubCut",
+  "archiveSha256": "5314fa0f2792f67d5e6d85964d58368a073ed3b6f3f5770f20ef2614c99504cc",
+  "archiveUrl": "https://github.com/RubCut/TikTok-Moduled-TTU-Badges-module/releases/download/1.0/tiktok-you-badges-module.zip",
+  "sourceUrl": "https://github.com/RubCut/TikTok-Moduled-TTU-Badges-module",
+  "license": "MIT License",
+  "testingAndLimitations": "48.0.4 Working great.",
+  "note": "Imported as data from an issue; code was not executed. PR review is required before publication."
+}
