@@ -192,16 +192,20 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   await check(`document.title.includes('Авторам') && document.querySelector('h1').textContent === 'Предложить модуль'`);
   assert.equal((await fetch(`${base}author-guide.html`)).status, 200);
   if (process.env.LIVE_SITE_URL) {
+    const indexResponse = await fetch(new URL("catalog.json", process.env.LIVE_SITE_URL));
+    assert.equal(indexResponse.status, 200);
+    const expectedIds = (await indexResponse.json()).modules.map(module => module.id).sort();
+    assert.ok(expectedIds.length > 0);
     for (const width of [1280, 390]) {
       await navigate("live", width);
       await checkLogo();
-      await check(`document.querySelector('#load-error').hidden && document.querySelectorAll('.module-card').length === 3`);
+      await check(`document.querySelector('#load-error').hidden && document.querySelectorAll('.module-card').length === ${expectedIds.length}`);
       await check(`document.documentElement.scrollWidth <= innerWidth`);
-      await check(`[...document.querySelectorAll('.module-id')].map(el => el.textContent).sort().join(',') === 'dev.moduled.ad_block,dev.moduled.always_on_banner,dev.moduled.region'`);
-      await check(`document.querySelectorAll('.module-actions a.btn-filled').length === 3`);
+      assert.deepEqual(await evaluate(`[...document.querySelectorAll('.module-id')].map(el => el.textContent).sort()`), expectedIds);
+      await check(`document.querySelectorAll('.module-actions a.btn-filled').length === ${expectedIds.length}`);
       await evaluate(`document.querySelector('#catalog').scrollIntoView({behavior:'instant'})`);
       await screenshot(width === 1280 ? "live-desktop" : "live-mobile");
     }
-    t.diagnostic(`Public GitHub Pages rendered all three approved modules: ${process.env.LIVE_SITE_URL}`);
+    t.diagnostic(`Public GitHub Pages rendered ${expectedIds.length} approved modules: ${process.env.LIVE_SITE_URL}`);
   }
 });

@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from urllib.request import Request
 import zipfile
 
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from import_issue import AssetRedirects, archive_url, import_submission, parse_submission
 from repository import ValidationError, build, json_bytes
+from verify_public import verify
 from test_repository import MANIFEST, test_dex
 
 
@@ -82,6 +84,24 @@ class IssueImportTest(unittest.TestCase):
         self.do_import()
         self.assertEqual(first, (self.root / "modules" / self.manifest["id"] / "1/module.zip").read_bytes())
         build(self.root)
+
+    def test_public_verification_accepts_new_submitted_ids_and_rejects_missing_ones(self):
+        self.do_import()
+        build(self.root)
+        base = "https://rubcut.github.io/TModuled-OFRepo/"
+        def published(url, limit=64 * 1024 * 1024):
+            if not url.startswith(base):
+                return b"Public source repository"
+            relative = url[len(base):] or "index.html"
+            return (self.root / "dist" / relative).read_bytes()
+        with patch("verify_public.download", side_effect=published):
+            verify(self.root, base)
+            index = self.root / "dist/catalog.json"
+            content = json.loads(index.read_text())
+            content["modules"] = []
+            index.write_bytes(json_bytes(content))
+            with self.assertRaisesRegex(ValidationError, "Unexpected public module IDs"):
+                verify(self.root, base)
 
     def test_changed_issue_hash_is_rejected_before_download(self):
         issue = self.issue()

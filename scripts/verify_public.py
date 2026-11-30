@@ -8,7 +8,7 @@ import sys
 import tempfile
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
-from repository import ValidationError, inspect_archive, require, https_url, MANIFEST_FIELDS
+from repository import ValidationError, collect, inspect_archive, require, https_url, MANIFEST_FIELDS
 
 
 def download(url, limit=64 * 1024 * 1024):
@@ -22,8 +22,8 @@ def download(url, limit=64 * 1024 * 1024):
 
 
 def verify(root, base):
-    config = json.loads((root / "standard-modules.json").read_text())
-    expected = {module["id"] for module in config["modules"]}
+    local_index, _, _ = collect(root)
+    expected = {module["id"] for module in local_index["modules"]}
     index = json.loads(download(urljoin(base, "catalog.json"), 2 * 1024 * 1024))
     web = json.loads(download(urljoin(base, "data/catalog.json"), 2 * 1024 * 1024))
     require({module["id"] for module in index["modules"]} == expected, "Unexpected public module IDs")
