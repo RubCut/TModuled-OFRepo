@@ -28,6 +28,11 @@ class Document(HTMLParser):
 
 
 class SiteTest(unittest.TestCase):
+    def test_pages_state_that_patcher_is_tiktok_only(self):
+        for name in ("index.html", "author-guide.html"):
+            self.assertIn("Наш патчер предназначен только для TikTok",
+                          (ROOT / "site" / name).read_text())
+
     def test_application_logo_and_favicon_are_shared_by_both_pages(self):
         svg = ET.parse(ROOT / "site/app-logo.svg").getroot()
         self.assertEqual("0 0 108 108", svg.attrib["viewBox"])
