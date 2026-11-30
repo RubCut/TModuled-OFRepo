@@ -90,6 +90,26 @@ class SubmissionBotTest(unittest.TestCase):
             self.assertNotIn("`command`", text)
             self.assertIn("Исправьте", text)
 
+    def test_changed_submission_closes_old_pr_and_creates_one_for_new_revision(self):
+        old = {**self.pr, "body": bot.MARKER + "\n<!-- issue-snapshot:old -->"}
+        with patch.dict("os.environ", {"GITHUB_RUN_ID": "102", "GITHUB_RUN_ATTEMPT": "1"}), \
+             patch.object(bot, "read_issue", return_value=self.issue), patch.object(bot, "pages", return_value=[old]), \
+             patch.object(bot, "api", return_value=self.pr) as api, patch.object(bot, "run"), patch.object(bot, "update_comment"):
+            bot.publish(ROOT, self.report, True)
+            self.assertEqual(2, api.call_count)
+            self.assertEqual(("pulls/9", "PATCH", {"state": "closed"}), api.call_args_list[0].args)
+            self.assertEqual(("pulls", "POST"), api.call_args_list[1].args[:2])
+
+    def test_closed_issue_closes_open_bot_pr_without_importing_or_creating_another(self):
+        closed = {**self.issue, "state": "CLOSED"}
+        report = {"issue": 42, "status": "withdrawn", "snapshot": bot.snapshot(closed)}
+        with patch.object(bot, "read_issue", return_value=closed), patch.object(bot, "pages", return_value=[self.pr]), \
+             patch.object(bot, "api") as api, patch.object(bot, "run") as run, patch.object(bot, "update_comment") as comment:
+            bot.publish(ROOT, report, False)
+            api.assert_called_once_with("pulls/9", "PATCH", {"state": "closed"})
+            run.assert_not_called()
+            self.assertIn("снята с публикации", comment.call_args.args[1])
+
     def test_failed_site_checks_never_create_pr(self):
         with patch.object(bot, "read_issue", return_value=self.issue), patch.object(bot, "pages", return_value=[]), \
              patch.object(bot, "api") as api, patch.object(bot, "run") as run, patch.object(bot, "update_comment") as comment:

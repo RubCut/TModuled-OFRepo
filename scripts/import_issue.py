@@ -102,7 +102,9 @@ def import_submission(root, issue, expected_sha256=None, downloader=download_arc
         downloader(fields["ZIP URL"], archive)
         manifest, digest = inspect_archive(archive)
         require(digest == fields["SHA-256"], "Downloaded ZIP differs from reviewed/declared SHA-256")
-        require(manifest["id"] == fields["Module ID"], "ZIP ID differs from issue")
+        require(manifest["id"] == fields["Module ID"],
+                f"ZIP ID differs from issue: Module ID in issue = {fields['Module ID']}; module.json id = {manifest['id']}. "
+                "Set Module ID to the exact module.json id or upload a matching ZIP.")
         require(manifest["targetPackages"] == ["com.zhiliaoapp.musically"], "Submissions must target TikTok only")
         listing = {
             "summary": fields["Summary"], "type": fields["Category"], "authorName": fields["Author"],
