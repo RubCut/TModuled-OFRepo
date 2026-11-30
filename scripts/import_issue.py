@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Turn a maintainer-reviewed issue into repository data; never execute submitted code.
+"""Turn an issue into repository data for PR review; never execute submitted code.
 
 The workflow fetches issue JSON from this repository with gh. This script gets no
 GitHub credentials. Archive requests are limited to public GitHub release/assets
-hosts, including each redirect, with byte/timeout/redirect limits and a reviewed
+hosts, including each redirect, with byte/timeout/redirect limits and a declared
 SHA-256. Source URLs and free text are metadata, never commands or build inputs.
 """
 import argparse
@@ -59,7 +59,14 @@ def download_archive(url, target):
         require(size > 0, "Downloaded ZIP is empty")
 
 
-def parse_submission(issue, expected_sha256):
+def normalize_sha256(value):
+    text(value, "SHA-256", 100)
+    digest = re.sub(r"^sha256:\s*", "", value.strip(), flags=re.IGNORECASE)
+    require(re.fullmatch(r"[a-fA-F0-9]{64}", digest), "SHA-256 must contain 64 hexadecimal characters (optional sha256: prefix)")
+    return digest.lower()
+
+
+def parse_submission(issue, expected_sha256=None):
     require(isinstance(issue, dict), "Expected issue JSON")
     number = issue.get("number")
     require(type(number) is int and number > 0, "Invalid issue number")
@@ -78,8 +85,9 @@ def parse_submission(issue, expected_sha256):
     for label in FIELDS - {"Tags"}:
         text(fields[label], label)
     module_id(fields["Module ID"])
-    require(re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha256 or ""), "Pass the SHA-256 reviewed by the maintainer")
-    require(fields["SHA-256"].lower() == expected_sha256.lower(), "Issue hash changed since review")
+    fields["SHA-256"] = normalize_sha256(fields["SHA-256"])
+    if expected_sha256 is not None:
+        require(fields["SHA-256"] == normalize_sha256(expected_sha256), "Issue hash changed since review")
     archive_url(fields["ZIP URL"], initial=True)
     https_url(fields["Source URL"])
     checks = fields["Confirmations"].splitlines()
@@ -87,13 +95,13 @@ def parse_submission(issue, expected_sha256):
     return fields
 
 
-def import_submission(root, issue, expected_sha256, downloader=download_archive):
+def import_submission(root, issue, expected_sha256=None, downloader=download_archive):
     fields = parse_submission(issue, expected_sha256)
     with tempfile.TemporaryDirectory(prefix=".repository-test-issue-", dir=root) as temporary:
         archive = Path(temporary) / "module.zip"
         downloader(fields["ZIP URL"], archive)
         manifest, digest = inspect_archive(archive)
-        require(digest == expected_sha256.lower(), "Downloaded ZIP differs from reviewed SHA-256")
+        require(digest == fields["SHA-256"], "Downloaded ZIP differs from reviewed/declared SHA-256")
         require(manifest["id"] == fields["Module ID"], "ZIP ID differs from issue")
         require(manifest["targetPackages"] == ["com.zhiliaoapp.musically"], "Submissions must target TikTok only")
         listing = {
@@ -109,7 +117,7 @@ def import_submission(root, issue, expected_sha256, downloader=download_archive)
             "submittedBy": issue.get("author", {}).get("login"), "archiveSha256": digest,
             "archiveUrl": fields["ZIP URL"], "sourceUrl": fields["Source URL"],
             "license": fields["License"], "testingAndLimitations": fields["Testing and limitations"],
-            "note": "Imported as data from a reviewed issue; code was not executed. PR review is required before publication."
+            "note": "Imported as data from an issue; code was not executed. PR review is required before publication."
         }))
     return {"id": mid, "versionCode": manifest["versionCode"], "sha256": digest, "issue": issue["number"]}
 

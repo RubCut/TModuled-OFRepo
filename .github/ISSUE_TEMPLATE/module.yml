@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Только для TikTok Moduled. Заявки проверяет сопровождающий; открытие issue не публикует модуль автоматически.
+        Только для TikTok Moduled. Бот автоматически проверит ZIP и создаст PR или сообщит об ошибке в комментарии.
+        Исправление issue запускает повторную проверку. Публикация — после одобрения и слияния PR сопровождающим.
         При обновлении сохраните ID и увеличьте versionCode. ZIP должен содержать module.json, classes.dex и необязательный default-config.txt.
         Разместите ZIP в публичном GitHub Release или прикрепите его к issue и скопируйте прямую ссылку.
   - type: input
@@ -58,7 +59,7 @@ body:
     id: sha256
     attributes:
       label: SHA-256
-      description: sha256sum module.zip — 64 шестнадцатеричных символа
+      description: 'sha256sum module.zip — 64 шестнадцатеричных символа; префикс sha256: допустим'
     validations:
       required: true
   - type: input

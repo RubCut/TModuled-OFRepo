@@ -110,6 +110,17 @@ class IssueImportTest(unittest.TestCase):
             import_submission(self.root, issue, self.fields["SHA-256"], downloader=lambda *_: self.fail("Downloaded unreviewed issue"))
         self.assertFalse((self.root / "modules").exists())
 
+    def test_automatic_import_accepts_declared_digest_with_prefix_and_verifies_bytes(self):
+        self.fields["SHA-256"] = "sha256:" + self.digest().upper()
+        result = import_submission(self.root, self.issue(), downloader=self.download)
+        self.assertEqual(self.digest(), result["sha256"])
+
+    def test_automatic_import_rejects_wrong_declared_digest(self):
+        self.fields["SHA-256"] = "sha256:" + "a" * 64
+        with self.assertRaisesRegex(ValidationError, "differs from reviewed/declared"):
+            import_submission(self.root, self.issue(), downloader=self.download)
+        self.assertFalse((self.root / "modules").exists())
+
     def test_changed_download_or_id_leaves_no_module(self):
         reviewed = self.digest()
         self.manifest.update(description="Changed bytes")
