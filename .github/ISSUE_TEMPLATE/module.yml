@@ -1,0 +1,93 @@
+name: Публикация или обновление модуля
+description: Предложить модуль для TikTok Moduled без fork и pull request
+title: "[Module] "
+labels: [module-submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Только для TikTok Moduled. Заявки проверяет сопровождающий; открытие issue не публикует модуль автоматически.
+        При обновлении сохраните ID и увеличьте versionCode. ZIP должен содержать module.json, classes.dex и необязательный default-config.txt.
+        Разместите ZIP в публичном GitHub Release или прикрепите его к issue и скопируйте прямую ссылку.
+  - type: input
+    id: module-id
+    attributes:
+      label: Module ID
+      description: Точный id из module.json
+      placeholder: dev.author.module
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Краткое описание для карточки, на русском или английском
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Category
+      placeholder: Интерфейс
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author
+      description: Отображаемое имя автора
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source URL
+      description: Публичные исходники именно этой версии (commit/tag), инструкция сборки и лицензия
+      placeholder: https://github.com/author/module/tree/v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: archive
+    attributes:
+      label: ZIP URL
+      description: Прямая HTTPS-ссылка на GitHub Release ZIP или вложение issue; не APK
+      placeholder: https://github.com/author/module/releases/download/v1.0.0/module.zip
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256
+      description: sha256sum module.zip — 64 шестнадцатеричных символа
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License
+      description: Лицензия, авторство и условия upstream
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing and limitations
+      description: Версии TikTok/Android и результаты; какие данные читает/меняет модуль, сетевые обращения, побочные эффекты и что не проверялось
+    validations:
+      required: true
+  - type: input
+    id: tags
+    attributes:
+      label: Tags
+      description: Необязательно, через запятую
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmations
+      options:
+        - label: Имею право распространять ZIP и исходники, сохранил авторство и условия upstream.
+          required: true
+        - label: Раскрыл работу с данными и ограничения; не выдаю статические/JVM-проверки за тест на устройстве.
+          required: true
+        - label: Пакет предназначен только для TikTok, не содержит секретов или личных данных.
+          required: true

@@ -1,0 +1,78 @@
+name: Import reviewed module issue
+
+# Explicit maintainer action, never triggered by untrusted issue content/edits.
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Reviewed module-submission issue number
+        required: true
+        type: string
+      reviewed_sha256:
+        description: Exact ZIP SHA-256 reviewed by the maintainer
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: module-submission-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Read issue as data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+        run: |
+          [[ "$ISSUE_NUMBER" =~ ^[1-9][0-9]*$ ]] || exit 1
+          gh issue view "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --json number,title,body,url,author,updatedAt,labels,state > "$RUNNER_TEMP/submission.json"
+      - name: Import only reviewed ZIP bytes (no module code execution)
+        env:
+          REVIEWED_SHA256: ${{ inputs.reviewed_sha256 }}
+        run: |
+          python3 scripts/import_issue.py --issue-json "$RUNNER_TEMP/submission.json" \
+            --expected-sha256 "$REVIEWED_SHA256" --report "$RUNNER_TEMP/import-report.json"
+      - name: Validate catalog and website
+        env:
+          REQUIRE_BROWSER: '1'
+        run: |
+          npm test
+          npm run build
+      - name: Create review pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          REVIEWED_SHA256: ${{ inputs.reviewed_sha256 }}
+        run: |
+          branch="submission/issue-${ISSUE_NUMBER}-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git add modules
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Import reviewed module issue #${ISSUE_NUMBER}"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "$branch"
+          printf 'Module submission: #%s\n\nReviewed SHA-256: `%s`\n\nPackage format, hash, TikTok target and site build checked. Code was not executed. Review source, license, data access and limitations in modules/*/*/submission.json before merging.\n\nCloses #%s\n' \
+            "$ISSUE_NUMBER" "$REVIEWED_SHA256" "$ISSUE_NUMBER" > "$RUNNER_TEMP/pr-body.md"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "Publish module from issue #${ISSUE_NUMBER}" --body-file "$RUNNER_TEMP/pr-body.md"
