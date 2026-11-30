@@ -1,0 +1,2 @@
+# Preserve the original Windows wrapper bytes recorded in source-files.json.
+*.bat -text whitespace=cr-at-eol

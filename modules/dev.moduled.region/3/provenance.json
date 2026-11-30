@@ -1,0 +1,7 @@
+{
+  "sourceSnapshot": "sources/standard-modules-2026-11-30",
+  "project": "region-module",
+  "archiveSha256": "c7cf08efa1dfc520dbc8b05c2da22313ded1f5dfec18cb94f9bc6acdf7fb41c4",
+  "sourceInventorySha256": "d529dcf6b0d94e13875c4772e19fea063533ba3ca0b942fa717b16d963fc109b",
+  "verification": "Package entries compared to a fresh build of the included sources; no new device test."
+}

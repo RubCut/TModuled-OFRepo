@@ -1,0 +1,187 @@
+// Dependency-free integration checks in a real browser via the Chrome DevTools Protocol.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { readFile, mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { once } from "node:events";
+
+const candidates = [process.env.BROWSER_BIN, "chromium", "chromium-browser", "google-chrome"].filter(Boolean);
+const browserBin = candidates.find((bin) => spawnSync(bin, ["--version"], { timeout: 5000 }).status === 0);
+
+test("real browser: empty, populated, filters, failures, mobile and links", {
+  skip: !browserBin && process.env.REQUIRE_BROWSER !== "1", timeout: 60000
+}, async (t) => {
+  assert.ok(browserBin, "Install Chromium/Chrome or set BROWSER_BIN");
+  const fixture = {
+    schemaVersion: 1, generatedAt: "2026-11-30T00:00:00Z", modules: [
+      { id: "example.banner", name: "Баннер", summary: "<img src=x onerror=alert(1)>", type: "Интерфейс", tags: ["профиль"],
+        author: { name: "Автор" }, version: "1.0", status: "listed", updatedAt: "2026-11-30T00:00:00Z",
+        archiveSha256: "a".repeat(64), downloadUrl: "https://example.com/a.zip",
+        manifestUrl: "https://example.com/a.json", repository: "https://github.com/example/banner" },
+      { id: "example.other", name: "Архивный", type: "Другой", tags: [], status: "archived", archiveSha256: "b".repeat(64),
+        downloadUrl: "https://example.com/b.zip", manifestUrl: "https://example.com/b.json" }
+    ]
+  };
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, "http://localhost");
+      if (url.pathname === "/store/data/catalog.json") {
+        const mode = new URL(req.headers.referer || "http://localhost").searchParams.get("mode");
+        res.setHeader("Content-Type", "application/json");
+        if (mode === "error") { res.writeHead(503); res.end("{}"); return; }
+        res.end(JSON.stringify(mode === "empty" ? { ...fixture, modules: [] } : mode === "malformed" ? { modules: {} } : fixture));
+        return;
+      }
+      const name = url.pathname.replace(/^\/store\//, "") || "index.html";
+      if (!["index.html", "styles.css", "app.js", "catalog-model.mjs", "author-guide.html"].includes(name)) {
+        res.writeHead(404); res.end(); return;
+      }
+      const mime = name.endsWith("css") ? "text/css" : /\.(m?js)$/.test(name) ? "text/javascript" : "text/html";
+      res.setHeader("Content-Type", mime);
+      res.end(await readFile(new URL(`../site/${name}`, import.meta.url)));
+    } catch { res.writeHead(500); res.end(); }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
+  const base = `http://127.0.0.1:${server.address().port}/store/`;
+  const profile = await mkdtemp(fileURLToPath(new URL("../.browser-test-", import.meta.url)));
+  const browser = spawn(browserBin, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+    "--disable-background-networking", "--no-first-run", "--no-default-browser-check",
+    "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  let closeBrowser;
+  t.after(async () => {
+    if (browser.exitCode === null) {
+      const exited = once(browser, "exit");
+      const fallback = setTimeout(() => browser.kill("SIGTERM"), 3000);
+      if (closeBrowser) closeBrowser(); else browser.kill("SIGTERM");
+      await exited.catch(() => {}); clearTimeout(fallback);
+    }
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
+  const endpoint = await new Promise((resolve, reject) => {
+    let log = "";
+    const timer = setTimeout(() => reject(new Error(`Browser startup timeout: ${log}`)), 15000);
+    browser.stderr.on("data", (chunk) => {
+      log += chunk;
+      const match = log.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (match) { clearTimeout(timer); resolve(match[1]); }
+    });
+    browser.once("error", (error) => { clearTimeout(timer); reject(error); });
+    browser.once("exit", () => { clearTimeout(timer); reject(new Error(`Browser exited: ${log}`)); });
+  });
+  const ws = new WebSocket(endpoint);
+  await once(ws, "open");
+  closeBrowser = () => ws.send(JSON.stringify({ id: 99999, method: "Browser.close" }));
+  t.after(() => ws.close());
+  let id = 0;
+  const pending = new Map();
+  ws.addEventListener("message", (event) => {
+    const data = JSON.parse(event.data);
+    if (!data.id) return;
+    const item = pending.get(data.id);
+    if (item) {
+      pending.delete(data.id); clearTimeout(item.timer);
+      if (data.error) item.reject(new Error(JSON.stringify(data.error))); else item.resolve(data.result);
+    }
+  });
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const requestId = ++id;
+    const timer = setTimeout(() => { pending.delete(requestId); reject(new Error(`CDP timeout: ${method}`)); }, 15000);
+    pending.set(requestId, { resolve, reject, timer });
+    ws.send(JSON.stringify({ id: requestId, method, params, ...(sessionId ? { sessionId } : {}) }));
+  });
+  const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+  await send("Page.enable", {}, sessionId);
+  const loaded = () => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { ws.removeEventListener("message", listener); reject(new Error("Page load timeout")); }, 10000);
+    const listener = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.sessionId === sessionId && data.method === "Page.loadEventFired") {
+        clearTimeout(timer); ws.removeEventListener("message", listener); resolve();
+      }
+    };
+    ws.addEventListener("message", listener);
+  });
+  const evaluate = async (expression) => {
+    const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId);
+    assert.ok(!result.exceptionDetails, JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  const navigate = async (mode, width = 1280) => {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 }, sessionId);
+    const ready = loaded();
+    await send("Page.navigate", { url: `${base}?mode=${mode}` }, sessionId);
+    await ready;
+    await evaluate(`new Promise((resolve, reject) => {
+      const ready = () => document.querySelector('#module-grid')?.getAttribute('aria-busy') === 'false';
+      if (ready()) return resolve(true);
+      const timer = setTimeout(() => { observer.disconnect(); reject(new Error('Catalog did not settle')); }, 10000);
+      const observer = new MutationObserver(() => { if (ready()) { clearTimeout(timer); observer.disconnect(); resolve(true); } });
+      observer.observe(document, {subtree:true, childList:true, attributes:true});
+    })`);
+  };
+  const check = async (expression) => assert.equal(await evaluate(expression), true, expression);
+  const screenshot = async (name) => {
+    if (!process.env.BROWSER_SCREENSHOTS) return;
+    await mkdir(process.env.BROWSER_SCREENSHOTS, { recursive: true });
+    await evaluate(`document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'))`);
+    const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }, sessionId);
+    await writeFile(`${process.env.BROWSER_SCREENSHOTS}/${name}.png`, Buffer.from(data, "base64"));
+  };
+
+  await navigate("empty");
+  await check(`!document.querySelector('#empty-state').hidden && document.querySelector('#load-error').hidden && document.querySelector('#module-grid').children.length === 0`);
+  await check(`document.querySelector('#catalog-count').textContent === '0'`);
+  await check(`getComputedStyle(document.querySelector('#nav-toggle')).display === 'none'`);
+  await screenshot("desktop-empty");
+  await navigate("populated");
+  await check(`document.querySelector('#empty-state').hidden && document.querySelectorAll('.module-card').length === 1`);
+  await check(`getComputedStyle(document.querySelector('.module-card')).opacity === '1'`);
+  await check(`document.querySelector('.module-summary').textContent.includes('<img') && !document.querySelector('.module-summary img')`);
+  await check(`[...document.querySelectorAll('.module-actions a')].every(a => a.protocol === 'https:' && a.rel.includes('noopener'))`);
+  await check(`document.querySelector('.module-hash code').textContent.includes('${"a".repeat(64)}')`);
+  await screenshot("desktop-populated");
+  await evaluate(`document.querySelector('#module-search').value='несуществующий'; document.querySelector('#module-search').dispatchEvent(new Event('input'))`);
+  await check(`!document.querySelector('#empty-state').hidden && document.querySelectorAll('.module-card').length === 0`);
+  await evaluate(`document.querySelector('#clear-search').click()`);
+  await check(`document.querySelectorAll('.module-card').length === 1 && document.querySelector('#clear-search').hidden`);
+  await evaluate(`document.querySelector('input[value="archived"]').click(); document.querySelector('#sort-modules').value='updated'; document.querySelector('#sort-modules').dispatchEvent(new Event('change'))`);
+  await check(`document.querySelectorAll('.module-card').length === 2`);
+  await evaluate(`document.querySelector('#type-filters input').click()`);
+  await check(`document.querySelectorAll('.module-card').length === 1`);
+  await evaluate(`for(let i=0;i<3;i++) document.querySelector('#reset-filters').click()`);
+  await check(`document.querySelectorAll('#type-filters input').length === 2 && !document.querySelector('input[value="archived"]').checked && document.querySelector('#sort-modules').value === 'name' && document.querySelectorAll('.module-card').length === 1`);
+  await evaluate(`document.querySelector('#theme-toggle').click()`);
+  const theme = await evaluate(`document.documentElement.dataset.theme`);
+  await navigate("populated", 390);
+  await check(`getComputedStyle(document.querySelector('#nav-toggle')).display !== 'none'`);
+  assert.equal(await evaluate(`document.documentElement.dataset.theme`), theme);
+  await check(`document.documentElement.scrollWidth <= innerWidth`);
+  await evaluate(`document.querySelector('#catalog').scrollIntoView({behavior:'instant'})`);
+  await screenshot("mobile-catalog");
+  await evaluate(`document.querySelector('#mobile-filters').click()`);
+  await check(`document.querySelector('#filters-panel').classList.contains('open') && document.activeElement.id === 'filters-close'`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" }, sessionId);
+  await check(`!document.querySelector('#filters-panel').classList.contains('open') && !document.body.classList.contains('nav-open')`);
+  await navigate("populated", 900);
+  await check(`document.documentElement.scrollWidth <= innerWidth`);
+  await evaluate(`document.querySelector('#mobile-filters').click(); document.querySelector('#filters-close').click()`);
+  await check(`!document.querySelector('#filters-panel').classList.contains('open') && !document.body.classList.contains('nav-open')`);
+  await evaluate(`document.querySelector('#nav-toggle').click()`);
+  await check(`document.querySelector('#main-nav').classList.contains('open')`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" }, sessionId);
+  await check(`!document.querySelector('#main-nav').classList.contains('open')`);
+  for (const mode of ["error", "malformed"]) {
+    await navigate(mode);
+    await check(`!document.querySelector('#load-error').hidden && document.querySelector('#empty-state').hidden && document.querySelector('#module-grid').getAttribute('aria-busy') === 'false'`);
+  }
+  const guideLoaded = loaded();
+  await send("Page.navigate", { url: `${base}author-guide.html` }, sessionId);
+  await guideLoaded;
+  await check(`document.title.includes('Авторам') && document.querySelector('h1').textContent === 'Предложить модуль'`);
+  assert.equal((await fetch(`${base}author-guide.html`)).status, 200);
+});

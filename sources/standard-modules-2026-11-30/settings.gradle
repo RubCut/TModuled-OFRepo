@@ -1,0 +1,10 @@
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = 'moduled-standard-modules'
+include ':region-module'
+include ':always-on-banner-module'
+include ':ad-block-module'
+include ':module-api'
+include ':core'

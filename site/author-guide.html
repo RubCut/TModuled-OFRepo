@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Как предложить модуль в официальный репозиторий TikTok Moduled.">
+  <meta name="theme-color" content="#fef7ff">
+  <title>Авторам модулей — TikTok Moduled</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('tm-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script>
+</head>
+<body>
+  <a class="skip-link" href="#guide">Перейти к инструкции</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="index.html"><span class="brand-text"><strong>TikTok</strong> Moduled</span></a>
+      <a class="btn btn-tonal btn-sm" href="index.html#catalog">В каталог</a>
+    </div>
+  </header>
+  <main class="container guide" id="guide">
+    <p class="section-kicker">Официальный репозиторий проекта</p>
+    <h1>Предложить модуль</h1>
+    <p>Публикации проходят через pull request в <a href="https://github.com/RubCut/TModuled-OFRepo">TModuled-OFRepo</a>.
+      Каталог не импортирует случайные репозитории и не выполняет код модулей. Добавление в каталог не является аудитом безопасности.</p>
+
+    <h2>1. Подготовьте пакет</h2>
+    <p>ZIP содержит только файлы в корне: <code>module.json</code>, <code>classes.dex</code> и необязательный
+      <code>default-config.txt</code> (UTF-8). Подкаталоги, дополнительные файлы, шифрование и симлинки не допускаются.</p>
+    <pre><code>{
+  "id": "dev.example.module",
+  "name": "Название модуля",
+  "description": "Что меняет модуль и какие есть ограничения",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "apiVersion": 1,
+  "entrypoint": "dev.example.Module",
+  "targetPackages": ["com.zhiliaoapp.musically"]
+}</code></pre>
+    <p>Это пример структуры, не готовый модуль. <code>entrypoint</code> должен указывать на настоящий класс реализации Module API.</p>
+    <ul>
+      <li>ID: до 128 символов, первая — строчная латинская буква; далее строчные буквы, цифры, точки и подчёркивания. Без <code>..</code> и точки в конце.</li>
+      <li>Поддерживается <code>apiVersion: 1</code>. При обновлении увеличивайте <code>versionCode</code>, а ID сохраняйте.</li>
+      <li>ZIP и DEX — до 64 MiB каждый; <code>module.json</code> — до 256 KiB; конфиг — до 1 MiB.</li>
+      <li>Для DEX проверяются базовый заголовок и поддерживаемая версия. Проверка не доказывает, что модуль загрузится или безопасен.</li>
+    </ul>
+
+    <h2>2. Добавьте в локальную копию репозитория</h2>
+    <p>Нужны Python 3.11+ и Node.js 22+. Зависимости из npm или pip для сборки не требуются.</p>
+    <pre><code>python3 scripts/import_module.py /path/to/module.zip \
+  --summary "Краткое описание" \
+  --type "Интерфейс" \
+  --author "Имя автора" \
+  --source-url "https://github.com/author/module" \
+  --tag "профиль"
+
+npm test
+npm run build
+npm run preview</code></pre>
+    <p>Команда копирует пакет в <code>modules/&lt;id&gt;/&lt;versionCode&gt;/module.zip</code> и создаёт <code>listing.json</code>.
+      Не указывайте неподтверждённую совместимость: добавляйте <code>--tested-version</code> только для действительно проверенных версий хоста.</p>
+
+    <h2>3. Откройте pull request</h2>
+    <ul>
+      <li>Приложите исходники, инструкции сборки и происхождение кода. Укажите лицензию и право распространять все части пакета.</li>
+      <li>Опишите изменения, побочные эффекты, работу с данными и результат реальных проверок. Отдельно перечислите непроверенное.</li>
+      <li>Проверьте <code>listing.json</code>: автор, ссылки, краткое описание, теги и дата в ISO-8601 с часовым поясом.</li>
+      <li>Не изменяйте старые опубликованные ZIP. Новая версия — новая папка и больший <code>versionCode</code>.</li>
+      <li>В коммит включайте исходные данные и ZIP, но не сгенерированный <code>dist/</code>.</li>
+    </ul>
+    <p>CI проверит формат и сборку. Решение о публикации принимает сопровождающий репозитория. Не добавляйте секреты, токены, личные данные или чужой код без разрешения.</p>
+
+    <h2>Что получат сайт и приложение</h2>
+    <p><a href="catalog.json"><code>catalog.json</code></a> — строгий индекс приложения;
+      <code>descriptors/&lt;id&gt;.json</code> — manifest-поля, HTTPS-ссылка на ZIP и вычисленный SHA-256.
+      Расширенные поля для карточек находятся отдельно в <a href="data/catalog.json"><code>data/catalog.json</code></a>.</p>
+    <p>Архивы публикуются с адресом, включающим ID, versionCode и SHA-256. Исторические ZIP сохраняются при обновлении.
+      Ни сайт, ни CI не устанавливают модули на устройство. Подключение этого каталога по умолчанию в приложении будет отдельным этапом.</p>
+    <p><a href="index.html#catalog">← Вернуться в каталог</a></p>
+  </main>
+</body>
+</html>

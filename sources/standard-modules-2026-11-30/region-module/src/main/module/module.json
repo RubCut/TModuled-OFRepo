@@ -1,0 +1,10 @@
+{
+  "id": "dev.moduled.region",
+  "name": "Region module",
+  "description": "Configurable local country and carrier overrides through Android Telephony APIs, with consistent responses when no SIM is present. Does not change IP, GPS, the physical SIM, account region or server responses.",
+  "version": "1.1.1",
+  "versionCode": 3,
+  "apiVersion": 1,
+  "entrypoint": "dev.moduled.region.RegionModule",
+  "targetPackages": ["com.zhiliaoapp.musically", "dev.moduled.demo.host"]
+}

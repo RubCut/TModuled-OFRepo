@@ -1,0 +1,11 @@
+{
+  "name": "tmoduled-official-repository",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 scripts/build.py",
+    "test": "python3 -m unittest discover -s tests -v && node --test tests/*.test.mjs",
+    "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist"
+  },
+  "engines": { "node": ">=22" }
+}

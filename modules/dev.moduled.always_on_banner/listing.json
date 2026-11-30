@@ -1,0 +1,14 @@
+{
+  "summary": "Включает два клиентских флага баннера профиля. Доступность баннера всё ещё зависит от макета профиля и разрешений сервера.",
+  "type": "Интерфейс",
+  "tags": [
+    "профиль",
+    "баннер",
+    "MargyT"
+  ],
+  "authorName": "TikTok Moduled contributors",
+  "authorUrl": "https://github.com/RubCut",
+  "sourceUrl": "https://github.com/RubCut/TModuled-OFRepo/tree/main/sources/standard-modules-2026-11-30/always-on-banner-module",
+  "updatedAt": "2026-11-30T13:50:50.634965Z",
+  "archive": "1/module.zip"
+}

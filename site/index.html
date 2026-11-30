@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6750a4">
+  <meta name="description" content="Официальный репозиторий модулей проекта TikTok Moduled: ZIP-пакеты, исходники и SHA-256.">
+  <title>TikTok Moduled — официальный репозиторий модулей</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>(function(){try{var t=localStorage.getItem('tm-theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#1d1b20':'#fef7ff'}catch(e){}})()</script>
+</head>
+<body>
+  <a class="skip-link" href="#catalog">Перейти к каталогу</a>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-9-2 10"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6.5V11c0 5.25-3.4 9.74-8 11-4.6-1.26-8-5.75-8-11V6.5L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9v.01"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v7c0 1.66 3.13 3 7 3s7-1.34 7-3V5M5 12v7c0 1.66 3.13 3 7 3s7-1.34 7-3v-7"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="6" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v5l-4 2v-7z"/></symbol>
+    <symbol id="i-empty" viewBox="0 0 24 24"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="M12 11v4m0 3v.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.95 17.95l1.83 1.83M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.95 6.05l1.83-1.83"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3H4a1 1 0 0 0-1 1v5.59a2 2 0 0 0 .58 1.41l9.59 9.59a2 2 0 0 0 2.82 0l4.59-4.59a2 2 0 0 0 .01-2.59Z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+  </svg>
+
+  <header class="topbar" id="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#hero" aria-label="TikTok Moduled — на главную">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-text"><strong>TikTok</strong> Moduled</span>
+      </a>
+      <button class="nav-toggle icon-btn" id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Открыть меню">
+        <svg class="icon"><use href="#i-menu"></use></svg>
+      </button>
+      <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
+        <a class="nav-link active" href="#hero" data-nav="hero">Главная</a>
+        <a class="nav-link" href="#catalog" data-nav="catalog"><svg class="icon" aria-hidden="true"><use href="#i-package"></use></svg>Каталог</a>
+        <a class="nav-link" href="#process" data-nav="process">Как это работает</a>
+        <a class="nav-link" href="#safety" data-nav="safety"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>Безопасность</a>
+        <div class="nav-actions">
+          <button class="icon-btn theme-toggle" id="theme-toggle" aria-label="Переключить на тёмную тему" title="Переключить тему">
+            <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
+            <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
+          </button>
+          <a class="btn btn-tonal btn-sm" href="author-guide.html">Авторам</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="section hero" id="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <p class="section-kicker"><span class="pulse-dot"></span> Официальный репозиторий проекта</p>
+          <h1>Модули для TikTok — <em>в одном магазине.</em></h1>
+          <p class="hero-lead">Модули проекта TikTok Moduled в открытом каталоге. Описание, исходники, ZIP-пакет и его SHA-256 — всё рядом, без регистрации.</p>
+          <div class="hero-actions">
+            <a class="btn btn-filled" href="#catalog">Смотреть каталог <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+            <a class="btn btn-outlined" href="#process">Как это работает</a>
+          </div>
+          <p class="hero-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+            <span>Официальный репозиторий Moduled, а не TikTok. Проверка формата пакета не заменяет аудит кода и проверку совместимости.</span>
+          </p>
+        </div>
+        <div class="hero-visual reveal" aria-hidden="true">
+          <div class="orb orb-1"></div>
+          <div class="orb orb-2"></div>
+          <div class="preview-card preview-card-back"></div>
+          <div class="preview-card preview-card-main">
+            <div class="preview-top">
+              <div class="preview-icon"></div>
+              <span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span>
+            </div>
+            <div class="preview-title">Пример модуля</div>
+            <div class="preview-line"></div>
+            <div class="preview-line short"></div>
+            <div class="preview-tags"><span>ZIP + SHA-256</span><span>GitHub</span></div>
+            <div class="preview-bar"></div>
+          </div>
+          <div class="float-chip chip-top"><svg class="icon"><use href="#i-database"></use></svg> JSON-first</div>
+          <div class="float-chip chip-bottom"><svg class="icon"><use href="#i-shield"></use></svg> Открытые исходники</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Статистика каталога">
+      <div class="container stats-grid reveal">
+        <div class="stat">
+          <div class="stat-icon"><svg class="icon"><use href="#i-package"></use></svg></div>
+          <div><span class="stat-value" id="stat-modules">—</span><span class="stat-label">модулей в индексе</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon"><svg class="icon"><use href="#i-shield"></use></svg></div>
+          <div><span class="stat-value">SHA-256</span><span class="stat-label">хеш для каждой записи</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon"><svg class="icon"><use href="#i-database"></use></svg></div>
+          <div><span class="stat-value">JSON</span><span class="stat-label">открытый формат данных</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-icon"><svg class="icon"><use href="#i-clock"></use></svg></div>
+          <div><span class="stat-value">Auto</span><span class="stat-label">сборка через Actions</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-surface" id="catalog" aria-labelledby="catalog-title">
+      <div class="container">
+        <div class="section-heading section-heading-row reveal">
+          <div>
+            <p class="section-kicker">Коллекция</p>
+            <h2 id="catalog-title">Каталог модулей</h2>
+            <p>Только реальные пакеты из этого репозитория. Метаданные и хеши автоматически собираются из добавленных ZIP.</p>
+          </div>
+          <div class="catalog-count-badge">
+            <strong id="catalog-count">—</strong>
+            <span id="catalog-count-label">загрузка…</span>
+          </div>
+        </div>
+        <div class="catalog-status reveal" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="catalog-updated">Проверяем индекс…</span>
+          <a href="catalog.json" target="_blank" rel="noopener">Индекс для приложения <svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
+        </div>
+        <div class="catalog-toolbar reveal" role="search" aria-label="Поиск по каталогу">
+          <div class="search-field">
+            <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <label class="sr-only" for="module-search">Поиск по названию, описанию и тегам</label>
+            <input id="module-search" type="search" placeholder="Найти модуль, тег или автора…" autocomplete="off" spellcheck="false">
+            <button id="clear-search" class="icon-btn clear-search" type="button" aria-label="Очистить поиск" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+          </div>
+          <label class="sort-control">
+            <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
+            <span class="sr-only">Сортировка</span>
+            <select id="sort-modules">
+              <option value="name">По названию</option>
+              <option value="updated">По дате</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="catalog-layout">
+          <div class="filters-overlay" id="filters-overlay"></div>
+          <aside class="filters-panel reveal" id="filters-panel" aria-labelledby="filters-title">
+            <div class="filters-head">
+              <h3 id="filters-title">Фильтры</h3>
+              <div style="display:flex;gap:4px;align-items:center">
+                <button id="reset-filters" class="text-btn" type="button">Сбросить</button>
+                <button id="filters-close" class="icon-btn filters-close" type="button" aria-label="Закрыть фильтры"><svg class="icon"><use href="#i-close"></use></svg></button>
+              </div>
+            </div>
+            <fieldset class="filter-group">
+              <legend>Статус записи</legend>
+              <label class="filter-option"><input type="checkbox" name="status" value="listed" checked><span class="checkmark"></span><span>Доступно</span><small id="listed-count">—</small></label>
+              <label class="filter-option"><input type="checkbox" name="status" value="archived"><span class="checkmark"></span><span>Архив</span><small id="archived-count">—</small></label>
+            </fieldset>
+            <fieldset class="filter-group">
+              <legend>Тип</legend>
+              <div id="type-filters" class="dynamic-filters"><p class="filter-muted">Загружаем типы…</p></div>
+            </fieldset>
+          </aside>
+
+          <div class="results-column reveal">
+            <div class="results-bar">
+              <p id="results-summary" aria-live="polite">Загружаем записи…</p>
+              <button id="mobile-filters" class="btn btn-tonal btn-sm mobile-filters-btn" type="button" aria-controls="filters-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg> Фильтры</button>
+            </div>
+            <div id="module-grid" class="module-grid" aria-live="polite" aria-busy="true"></div>
+            <div id="empty-state" class="empty-state" hidden>
+              <div class="empty-icon"><svg class="icon"><use href="#i-empty"></use></svg></div>
+              <h3 id="empty-title">Ничего не нашли</h3>
+              <p id="empty-description">Попробуйте изменить запрос или снять один из фильтров.</p>
+              <button id="empty-reset" class="btn btn-tonal" type="button">Сбросить фильтры</button>
+            </div>
+            <div id="load-error" class="empty-state error-state" hidden>
+              <div class="empty-icon"><svg class="icon"><use href="#i-info"></use></svg></div>
+              <h3>Не удалось загрузить каталог</h3>
+              <p>Проверьте, что GitHub Pages собрал каталог и файл <code>data/catalog.json</code> доступен.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-low" id="notice" aria-labelledby="notice-title">
+      <div class="container">
+        <div class="notice-card reveal">
+          <div class="notice-icon"><svg class="icon"><use href="#i-info"></use></svg></div>
+          <div>
+            <h2 id="notice-title">Что означает «доступно»</h2>
+            <p>ZIP добавлен в этот репозиторий и прошёл проверки формата; SHA-256 вычислен из его байтов. Это не аудит кода, не подтверждение авторства и не гарантия совместимости. Перед установкой проверяйте источник и хеш.</p>
+          </div>
+          <a class="btn btn-text" href="#safety">Ограничения <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-surface" id="process" aria-labelledby="process-title">
+      <div class="container">
+        <div class="section-heading reveal">
+          <p class="section-kicker">Прозрачно по умолчанию</p>
+          <h2 id="process-title">Как устроен этот сайт</h2>
+          <p>Пакеты хранятся в Git, GitHub Actions проверяет их и собирает статический сайт. Без backend, базы данных и выполнения кода модулей.</p>
+        </div>
+        <ol class="process-grid">
+          <li class="process-card reveal">
+            <span class="step-num">01</span>
+            <div class="step-icon"><svg class="icon"><use href="#i-database"></use></svg></div>
+            <h3>Пакет и исходники</h3>
+            <p>Автор предлагает ZIP и описание через pull request. Исходники, происхождение и право публикации проверяются перед добавлением.</p>
+          </li>
+          <li class="process-card reveal">
+            <span class="step-num">02</span>
+            <div class="step-icon"><svg class="icon"><use href="#i-check"></use></svg></div>
+            <h3>Автоматическая сборка</h3>
+            <p>На каждый pull request запускаются тесты и сборка. После слияния в main публикуются сайт, descriptor-файлы и сами архивы.</p>
+          </li>
+          <li class="process-card reveal">
+            <span class="step-num">03</span>
+            <div class="step-icon"><svg class="icon"><use href="#i-code"></use></svg></div>
+            <h3>Открытый JSON</h3>
+            <p>Для приложения — строгий <a href="catalog.json"><code>catalog.json</code></a>; для сайта — расширенный <a href="data/catalog.json"><code>data/catalog.json</code></a>. Подключение по умолчанию в приложении — отдельный следующий этап.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section-low" id="safety" aria-labelledby="safety-title">
+      <div class="container safety-grid">
+        <div class="safety-intro reveal">
+          <p class="section-kicker">Перед использованием</p>
+          <h2 id="safety-title">Доверие начинается с ограничений</h2>
+          <p>Этот сайт не является официальным ресурсом TikTok и не проводит аудит кода. Название проекта не означает одобрение, поддержку или совместимость со стороны TikTok.</p>
+          <a class="btn btn-tonal" href="author-guide.html">Правила публикации <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        </div>
+        <div class="safety-list reveal">
+          <article class="safety-item">
+            <div class="safety-item-icon"><svg class="icon"><use href="#i-shield"></use></svg></div>
+            <div><h3>Не проверено</h3><p>Наличие записи не подтверждает безопасность, качество, авторство или работоспособность модуля.</p></div>
+          </article>
+          <article class="safety-item">
+            <div class="safety-item-icon"><svg class="icon"><use href="#i-info"></use></svg></div>
+            <div><h3>Источник виден</h3><p>Карточка ведёт в авторский репозиторий и показывает прямую ссылку на архив. Ссылка сама по себе не доказывает доверие.</p></div>
+          </article>
+          <article class="safety-item">
+            <div class="safety-item-icon"><svg class="icon"><use href="#i-check"></use></svg></div>
+            <div><h3>Проверяйте сами</h3><p>Сверяйте происхождение файлов, разрешения, подписи и резервные копии до любых изменений приложения.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand-col">
+        <a class="brand" href="#hero"><span class="brand-mark" aria-hidden="true"><span></span></span><span class="brand-text"><strong>TikTok</strong> Moduled</span></a>
+        <p>Официальный каталог проекта Moduled. Не связан с TikTok и не одобрен им.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Навигация в подвале">
+        <a href="#hero">Главная</a>
+        <a href="#catalog">Каталог</a>
+        <a href="#process">Как это работает</a>
+        <a href="#safety">Безопасность</a>
+        <a href="author-guide.html">Авторам</a>
+      </nav>
+      <div class="footer-meta">
+        <p>Без трекеров · GitHub Pages</p>
+        <p><a href="catalog.json" target="_blank" rel="noopener">catalog.json</a> · <a href="https://github.com/RubCut/TModuled-OFRepo">GitHub</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <noscript><p class="container">Для поиска включите JavaScript. <a href="catalog.json">Машинный индекс</a> доступен без JavaScript.</p></noscript>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

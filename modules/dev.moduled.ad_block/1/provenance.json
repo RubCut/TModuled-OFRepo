@@ -1,0 +1,7 @@
+{
+  "sourceSnapshot": "sources/standard-modules-2026-11-30",
+  "project": "ad-block-module",
+  "archiveSha256": "1908702b3e43a2d94e9189539c2e55d7136c7da5400f376d71c99768e743b1c4",
+  "sourceInventorySha256": "d529dcf6b0d94e13875c4772e19fea063533ba3ca0b942fa717b16d963fc109b",
+  "verification": "Package entries compared to a fresh build of the included sources; no new device test."
+}

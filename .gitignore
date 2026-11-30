@@ -1,0 +1,10 @@
+/dist/
+/.site-build-*/
+/.browser-test-*/
+/.repository-test-*/
+__pycache__/
+*.pyc
+.DS_Store
+**/.gradle/
+**/build/
+**/local.properties

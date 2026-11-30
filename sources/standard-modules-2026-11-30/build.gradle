@@ -1,0 +1,18 @@
+// Source-only distribution of the standard modules. No manager, patcher or runtime build.
+ext {
+    compileSdkVersion = 35
+    minSdkVersion = 28
+    junitVersion = '4.13.2'
+}
+apply from: 'gradle/android-jar.gradle'
+subprojects {
+    tasks.withType(Test).configureEach {
+        maxHeapSize = '512m'
+        maxParallelForks = 1
+        jvmArgs '-XX:MaxMetaspaceSize=256m', '-XX:ActiveProcessorCount=2'
+    }
+    tasks.withType(JavaExec).configureEach {
+        maxHeapSize = '512m'
+        jvmArgs '-XX:MaxMetaspaceSize=256m', '-XX:ActiveProcessorCount=2'
+    }
+}
