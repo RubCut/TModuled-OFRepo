@@ -7,11 +7,12 @@ import { readFile, mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 
-const candidates = [process.env.BROWSER_BIN, "chromium", "chromium-browser", "google-chrome"].filter(Boolean);
+// Ubuntu runners provide native Chrome; chromium may be a slow snap launcher.
+const candidates = [process.env.BROWSER_BIN, "google-chrome", "chromium", "chromium-browser"].filter(Boolean);
 const browserBin = candidates.find((bin) => spawnSync(bin, ["--version"], { timeout: 5000 }).status === 0);
 
 test("real browser: empty, populated, filters, failures, mobile and links", {
-  skip: !browserBin && process.env.REQUIRE_BROWSER !== "1", timeout: 60000
+  skip: !browserBin && process.env.REQUIRE_BROWSER !== "1", timeout: 90000
 }, async (t) => {
   assert.ok(browserBin, "Install Chromium/Chrome or set BROWSER_BIN");
   const fixture = {
@@ -63,7 +64,7 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   });
   const endpoint = await new Promise((resolve, reject) => {
     let log = "";
-    const timer = setTimeout(() => reject(new Error(`Browser startup timeout: ${log}`)), 15000);
+    const timer = setTimeout(() => reject(new Error(`Browser startup timeout (${browserBin}): ${log}`)), 30000);
     browser.stderr.on("data", (chunk) => {
       log += chunk;
       const match = log.match(/DevTools listening on (ws:\/\/[^\s]+)/);

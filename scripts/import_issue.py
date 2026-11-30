@@ -8,7 +8,6 @@ SHA-256. Source URLs and free text are metadata, never commands or build inputs.
 """
 import argparse
 from datetime import datetime, timezone
-import hashlib
 from pathlib import Path
 import re
 import sys
