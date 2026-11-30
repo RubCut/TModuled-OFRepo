@@ -29,7 +29,7 @@ def verify(root, base):
     require({module["id"] for module in index["modules"]} == expected, "Unexpected public module IDs")
     require({module["id"] for module in web["modules"]} == expected, "Unexpected public web module IDs")
     require(set(index) == {"schemaVersion", "name", "updatedAt", "modules"}, "Unsupported public index fields")
-    for resource in ("", "author-guide.html", "styles.css", "app.js", "catalog-model.mjs"):
+    for resource in ("", "author-guide.html", "styles.css", "app.js", "catalog-model.mjs", "app-logo.svg"):
         require(bool(download(urljoin(base, resource), 2 * 1024 * 1024)), f"Empty public resource: {resource}")
     with tempfile.TemporaryDirectory(prefix=".repository-test-public-", dir=root) as temporary:
         for entry in index["modules"]:

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Same paths and colors as manager/src/main/res/drawable/ic_launcher.xml in TikTok-Moduled. -->
+  <path fill="#17161B" d="M54,54m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0"/>
+  <path fill="#C6BFFF" d="M54,26 L78,40 L78,68 L54,82 L30,68 L30,40 Z"/>
+  <path fill="#4F46E5" d="M54,26 L78,40 L54,54 L30,40 Z"/>
+  <path fill="#2B2C63" d="M54,54 L78,40 L78,68 L54,82 Z"/>
+</svg>

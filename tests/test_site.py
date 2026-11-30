@@ -4,6 +4,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +28,17 @@ class Document(HTMLParser):
 
 
 class SiteTest(unittest.TestCase):
+    def test_application_logo_and_favicon_are_shared_by_both_pages(self):
+        svg = ET.parse(ROOT / "site/app-logo.svg").getroot()
+        self.assertEqual("0 0 108 108", svg.attrib["viewBox"])
+        paths = svg.findall("{http://www.w3.org/2000/svg}path")
+        self.assertEqual(["#17161B", "#C6BFFF", "#4F46E5", "#2B2C63"],
+                         [path.attrib["fill"] for path in paths])
+        for name, count in (("index.html", 2), ("author-guide.html", 1)):
+            text = (ROOT / "site" / name).read_text()
+            self.assertEqual(count, text.count('class="brand-mark" src="app-logo.svg"'))
+            self.assertIn('<link rel="icon" type="image/svg+xml" href="app-logo.svg">', text)
+
     def test_generated_site_local_links_and_anchors_exist(self):
         with tempfile.TemporaryDirectory(prefix=".repository-test-", dir=ROOT) as temporary:
             root = Path(temporary)

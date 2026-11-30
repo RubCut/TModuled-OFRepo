@@ -35,10 +35,10 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
         return;
       }
       const name = url.pathname.replace(/^\/store\//, "") || "index.html";
-      if (!["index.html", "styles.css", "app.js", "catalog-model.mjs", "author-guide.html"].includes(name)) {
+      if (!["index.html", "styles.css", "app.js", "catalog-model.mjs", "author-guide.html", "app-logo.svg"].includes(name)) {
         res.writeHead(404); res.end(); return;
       }
-      const mime = name.endsWith("css") ? "text/css" : /\.(m?js)$/.test(name) ? "text/javascript" : "text/html";
+      const mime = name.endsWith("svg") ? "image/svg+xml" : name.endsWith("css") ? "text/css" : /\.(m?js)$/.test(name) ? "text/javascript" : "text/html";
       res.setHeader("Content-Type", mime);
       res.end(await readFile(new URL(`../site/${name}`, import.meta.url)));
     } catch { res.writeHead(500); res.end(); }
@@ -125,6 +125,10 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
     })`);
   };
   const check = async (expression) => assert.equal(await evaluate(expression), true, expression);
+  const checkLogo = async () => {
+    await check(`document.querySelectorAll('img.brand-mark').length > 0 && [...document.querySelectorAll('img.brand-mark')].every(img => img.complete && img.naturalWidth > 0 && img.getAttribute('src') === 'app-logo.svg')`);
+    await check(`document.querySelector('link[rel="icon"]').getAttribute('href') === 'app-logo.svg'`);
+  };
   const screenshot = async (name) => {
     if (!process.env.BROWSER_SCREENSHOTS) return;
     await mkdir(process.env.BROWSER_SCREENSHOTS, { recursive: true });
@@ -134,6 +138,7 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   };
 
   await navigate("empty");
+  await checkLogo();
   await check(`!document.querySelector('#empty-state').hidden && document.querySelector('#load-error').hidden && document.querySelector('#module-grid').children.length === 0`);
   await check(`document.querySelector('#catalog-count').textContent === '0'`);
   await check(`getComputedStyle(document.querySelector('#nav-toggle')).display === 'none'`);
@@ -182,11 +187,13 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   const guideLoaded = loaded();
   await send("Page.navigate", { url: `${base}author-guide.html` }, sessionId);
   await guideLoaded;
+  await checkLogo();
   await check(`document.title.includes('Авторам') && document.querySelector('h1').textContent === 'Предложить модуль'`);
   assert.equal((await fetch(`${base}author-guide.html`)).status, 200);
   if (process.env.LIVE_SITE_URL) {
     for (const width of [1280, 390]) {
       await navigate("live", width);
+      await checkLogo();
       await check(`document.querySelector('#load-error').hidden && document.querySelectorAll('.module-card').length === 3`);
       await check(`document.documentElement.scrollWidth <= innerWidth`);
       await check(`[...document.querySelectorAll('.module-id')].map(el => el.textContent).sort().join(',') === 'dev.moduled.ad_block,dev.moduled.always_on_banner,dev.moduled.region'`);
