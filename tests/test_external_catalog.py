@@ -1,0 +1,105 @@
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import struct
+import sys
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from external_modules import load_registry
+from refresh_catalog import refresh
+from repository import ValidationError, json_bytes
+
+MANIFEST = {"id": "dev.example.external", "name": "External module", "description": "An external module",
+            "version": "1.0.0", "versionCode": 1, "apiVersion": 1,
+            "entrypoint": "dev.example.Module", "targetPackages": ["com.zhiliaoapp.musically"]}
+SOURCE = {"id": MANIFEST["id"],
+          "descriptorUrl": "https://raw.githubusercontent.com/example/module/main/module.json",
+          "issue": "https://github.com/RubCut/TModuled-OFRepo/issues/42",
+          "submittedBy": "example"}
+
+
+class ExternalCatalogTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix=".repository-test-external-catalog-", dir=ROOT)
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        shutil.copytree(ROOT / "site", self.root / "site")
+        (self.root / "repository.json").write_bytes(json_bytes({
+            "schemaVersion": 1, "name": "Test repository",
+            "baseUrl": "https://example.github.io/store/",
+            "sourceUrl": "https://github.com/example/store"}))
+        (self.root / "module-sources.json").write_bytes(json_bytes({"schemaVersion": 1, "modules": [SOURCE]}))
+        self.item = self.fetched()
+
+    def fetched(self, *, version_code=1, digest="a" * 64):
+        manifest = {**MANIFEST, "versionCode": version_code}
+        descriptor = {**manifest,
+                      "downloadUrl": "https://github.com/example/module/releases/download/v1/module.zip",
+                      "archiveSha256": digest, "summary": "Catalog card summary", "type": "Загрузки",
+                      "tags": ["external"], "license": "AGPL-3.0",
+                      "testingAndLimitations": "JVM only; no device test",
+                      "authorName": "Example", "sourceUrl": "https://github.com/example/module"}
+        return {"source": SOURCE, "descriptor": descriptor, "manifest": manifest, "sha256": digest}
+
+    def run_refresh(self, *, previous=None, fetched=None):
+        return refresh(self.root, source_fetcher=lambda source: fetched or self.item,
+                       previous={} if previous is None else previous)
+
+    def test_refresh_publishes_external_descriptor_link_and_display_metadata(self):
+        result = self.run_refresh()
+        index = json.loads((self.root / "dist/catalog.json").read_text())
+        web = json.loads((self.root / "dist/data/catalog.json").read_text())
+        self.assertEqual([MANIFEST["id"]], [entry["id"] for entry in index["modules"]])
+        self.assertEqual(SOURCE["descriptorUrl"], index["modules"][0]["manifestUrl"])
+        self.assertEqual("Catalog card summary", index["modules"][0]["description"])
+        module = web["modules"][0]
+        self.assertEqual("listed", module["status"])
+        self.assertEqual("Example", module["author"]["name"])
+        self.assertEqual(self.item["sha256"], module["archiveSha256"])
+        self.assertEqual(self.item["descriptor"]["downloadUrl"], module["downloadUrl"])
+        self.assertEqual(1, result["modules"])
+
+    def test_refresh_accepts_newer_release_and_keeps_same_version_timestamp(self):
+        descriptor = self.item["descriptor"]
+        old = {"versionCode": 1, "archiveSha256": "a" * 64,
+               "updatedAt": "2026-11-30T00:00:00Z", "summary": descriptor["summary"],
+               "type": descriptor["type"], "tags": descriptor["tags"], "license": descriptor["license"],
+               "testingAndLimitations": descriptor["testingAndLimitations"], "repository": descriptor["sourceUrl"],
+               "author": {"name": descriptor["authorName"]}, "compatibility": {}}
+        self.run_refresh(previous={MANIFEST["id"]: old})
+        module = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"][0]
+        self.assertEqual(old["updatedAt"], module["updatedAt"])
+        newer = self.fetched(version_code=2, digest="b" * 64)
+        self.run_refresh(previous={MANIFEST["id"]: old}, fetched=newer)
+        module = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"][0]
+        self.assertEqual(2, module["versionCode"])
+
+    def test_refresh_updates_timestamp_when_display_metadata_changes(self):
+        old = {"versionCode": 1, "archiveSha256": "a" * 64,
+               "updatedAt": "2026-11-30T00:00:00Z", "summary": "An old summary"}
+        self.run_refresh(previous={MANIFEST["id"]: old})
+        module = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"][0]
+        self.assertNotEqual(old["updatedAt"], module["updatedAt"])
+
+    def test_refresh_rejects_rollback_and_mutable_reuse_of_version_code(self):
+        old = {"versionCode": 2, "archiveSha256": "b" * 64, "updatedAt": "2026-11-30T00:00:00Z"}
+        with self.assertRaisesRegex(ValidationError, "rollback"):
+            self.run_refresh(previous={MANIFEST["id"]: old})
+        same_code_different_hash = self.fetched(version_code=2, digest="c" * 64)
+        with self.assertRaisesRegex(ValidationError, "without increasing"):
+            self.run_refresh(previous={MANIFEST["id"]: old}, fetched=same_code_different_hash)
+
+    def test_registry_rejects_duplicate_sources_and_wrong_fields(self):
+        (self.root / "module-sources.json").write_bytes(json_bytes({
+            "schemaVersion": 1, "modules": [SOURCE, SOURCE]}))
+        with self.assertRaisesRegex(ValidationError, "Duplicate"):
+            load_registry(self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()

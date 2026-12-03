@@ -1,16 +1,17 @@
 # Публикация модулей через Issues
 
 1. Автор заполняет [форму](https://github.com/RubCut/TModuled-OFRepo/issues/new?template=module.yml):
-   публичный ZIP, SHA-256 (можно с префиксом `sha256:`), исходники конкретной версии,
-   инструкция сборки, лицензия, описание данных и результаты проверок. Только TikTok.
+   публичная ссылка на `module.json` (`raw.githubusercontent.com`). Descriptor включает
+   ZIP URL и SHA-256, module manifest, карточку, лицензию, сведения о проверках и
+   ограничениях, автора и исходники. Только TikTok; см. [формат descriptor](EXTERNAL_MODULE_DESCRIPTOR.md).
 2. **Module submission bot** автоматически запускается на открытие, редактирование,
-   повторное открытие issue и добавление label `module-submission`. ZIP скачивается
-   только с публичных GitHub Release/вложений issue; каждый redirect проверяется,
-   действуют лимит 64 MiB, таймауты и ограничение перенаправлений. В импортёре нет токена GitHub.
-3. Проверяются заявленный SHA-256, ID, manifest, DEX, API 1 и цель
-   `com.zhiliaoapp.musically`. Для обновления нужен больший versionCode; старые ZIP
-   не изменяются. `submission.json` сохраняет issue, автора заявки, лицензию,
-   хеш и ограничения. Присланные исходники и DEX не исполняются.
+   повторное открытие issue и добавление label `module-submission`. Descriptor скачивается
+   только с `raw.githubusercontent.com`, ZIP — с публичных GitHub Release/
+   вложений issue; каждый redirect проверяется, действуют лимит 64 MiB, таймауты и
+   ограничение перенаправлений. В импортёре нет токена GitHub.
+3. Сверяются SHA-256 точных ZIP-байтов, все manifest-поля, DEX, API 1 и цель
+   `com.zhiliaoapp.musically`. PR добавляет разрешённый descriptor URL и provenance в
+   `module-sources.json`; ZIP не копируется в репозиторий. Исходники и DEX не исполняются.
 4. Бот запускает тесты и сборку каталога/сайта. При успехе создаёт PR из ветки
    `submission/issue-<number>-<run>-<attempt>` и пишет ссылку в issue. При ошибке
    сообщает причину. Один комментарий обновляется без спама; исправление формы
@@ -21,14 +22,17 @@
    отбрасывает устаревший результат, если форма изменилась во время проверки.
 6. Сопровождающий проверяет исходники, происхождение, лицензию, работу с данными
    и соответствие ZIP, затем одобряет и сливает PR. Проверка формата и SHA-256
-   не заменяет review кода. Официальный каталог даёт доверие без диалога в менеджере.
-   Автоматического merge нет. `Closes #…` закрывает issue при слиянии.
-7. Merge в `main` запускает Pages и публичную проверку сайта и точных ZIP.
+   не заменяет review кода. Автоматического merge нет. `Closes #…` закрывает issue.
+7. После слияния Pages при каждом push в `main` и каждый час заново загружает
+   одобренный descriptor и ZIP,
+   проверяет хеш, manifest, TikTok target и монотонность versionCode, затем обновляет
+   каталог. Непроверенный URL не может добавить новый ID. Обновления с уже одобренного
+   URL публикуются автоматически; автор отвечает за его безопасность и доступность.
 
 Для уже открытой заявки или повторной проверки без изменения формы:
 **Actions → Module submission bot → Run workflow → issue_number**.
-Необязательный `reviewed_sha256` позволяет сопровождающему зафиксировать хеш
-конкретного проверенного ZIP. Обычному автору Actions запускать не нужно.
+Обычному автору Actions запускать не нужно. Для немедленного обновления каталога
+сопровождающий может запустить workflow `Pages` вручную.
 
 Workflow всегда использует скрипты из `main`, а не из заявки. Текст issue и ошибки
 передаются через JSON/аргументы, не подставляются в shell. Токен доступен только
@@ -47,7 +51,7 @@ to create and approve pull requests**. Это разрешает создани�
 gh issue view 123 --repo RubCut/TModuled-OFRepo \
   --json number,title,body,url,author,updatedAt,labels,state > /path/to/issue.json
 python3 scripts/import_issue.py --issue-json /path/to/issue.json \
-  --expected-sha256 <reviewed-sha256> --report /path/to/report.json
+  --report /path/to/report.json
 npm test
 npm run build
 ```

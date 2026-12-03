@@ -3,47 +3,62 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
-from urllib.request import Request
 import zipfile
+from urllib.request import Request
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from import_issue import AssetRedirects, archive_url, import_submission, parse_submission
-from repository import ValidationError, build, json_bytes
-from verify_public import verify
-from test_repository import MANIFEST, test_dex
+from external_modules import (_CheckedRedirects, load_registry, validate_archive_url,
+                              validate_descriptor_url, validate_external_descriptor,
+                              validate_external_package)
+from import_issue import import_submission, parse_submission
+from repository import ValidationError, json_bytes
+
+MANIFEST = {"id": "dev.example.module", "name": "Example", "description": "Example module",
+            "version": "1.0.0", "versionCode": 1, "apiVersion": 1,
+            "entrypoint": "dev.example.Module", "targetPackages": ["com.zhiliaoapp.musically"]}
+DESCRIPTOR_URL = "https://raw.githubusercontent.com/example/module/main/module.json"
+ARCHIVE_URL = "https://github.com/example/module/releases/download/v1/module.zip"
 
 
-class IssueImportTest(unittest.TestCase):
+def test_dex():
+    data = bytearray(112)
+    data[:8] = b"dex\n035\0"
+    struct.pack_into("<III", data, 32, 112, 112, 0x12345678)
+    return bytes(data)
+
+
+class ExternalModuleSubmissionTest(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix=".repository-test-issue-", dir=ROOT)
+        self.temp = tempfile.TemporaryDirectory(prefix=".repository-test-external-", dir=ROOT)
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        shutil.copytree(ROOT / "site", self.root / "site")
-        shutil.copyfile(ROOT / "repository.json", self.root / "repository.json")
-        self.manifest = {**MANIFEST, "targetPackages": ["com.zhiliaoapp.musically"]}
-        self.archive = self.root / "submitted.zip"
-        self.make_archive()
+        shutil.copyfile(ROOT / "module-sources.json", self.root / "module-sources.json")
+        self.manifest = copy.deepcopy(MANIFEST)
+        self.archive = self.make_archive()
+        self.descriptor = self.make_descriptor()
         self.fields = {
-            "Module ID": self.manifest["id"], "Summary": "A submitted module", "Category": "Интерфейс",
-            "Author": "Example", "Source URL": "https://github.com/example/module/tree/v1",
-            "ZIP URL": "https://github.com/example/module/releases/download/v1/module.zip",
-            "SHA-256": self.digest(), "License": "AGPL-3.0; upstream attribution preserved",
-            "Testing and limitations": "JVM only; no device testing. No network access.",
-            "Tags": "profile, appearance", "Confirmations": "- [x] Rights\n- [x] Limitations\n- [X] TikTok"
+            "Module JSON URL": DESCRIPTOR_URL,
+            "Confirmations": "- [x] Rights\n- [x] Limitations\n- [X] TikTok",
         }
 
     def make_archive(self):
-        with zipfile.ZipFile(self.archive, "w") as package:
-            package.writestr("module.json", json_bytes(self.manifest))
-            package.writestr("classes.dex", test_dex())
+        path = self.root / "module.zip"
+        with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("module.json", json_bytes(self.manifest))
+            archive.writestr("classes.dex", test_dex())
+        return path
 
-    def digest(self):
-        return hashlib.sha256(self.archive.read_bytes()).hexdigest()
+    def make_descriptor(self):
+        return {**self.manifest, "downloadUrl": ARCHIVE_URL,
+                "archiveSha256": hashlib.sha256(self.archive.read_bytes()).hexdigest(),
+                "summary": "A short summary", "type": "Загрузки", "tags": ["download"],
+                "license": "AGPL-3.0", "testingAndLimitations": "JVM only; no device testing.",
+                "authorName": "Example author", "sourceUrl": "https://github.com/example/module"}
 
     def issue(self):
         return {
@@ -53,144 +68,89 @@ class IssueImportTest(unittest.TestCase):
             "body": "\n\n".join(f"### {key}\n\n{value}" for key, value in self.fields.items())
         }
 
-    def download(self, url, target):
-        self.assertEqual(self.fields["ZIP URL"], url)
-        target.write_bytes(self.archive.read_bytes())
+    def import_it(self):
+        return import_submission(
+            self.root, self.issue(),
+            descriptor_fetcher=lambda url: json_bytes(self.descriptor),
+            archive_fetcher=lambda url: self.archive.read_bytes())
 
-    def do_import(self, **kwargs):
-        return import_submission(self.root, self.issue(), self.fields["SHA-256"], downloader=self.download, **kwargs)
-
-    def test_reviewed_issue_becomes_installable_catalog_and_preserves_provenance(self):
-        result = self.do_import()
-        self.assertEqual(self.digest(), result["sha256"])
-        folder = self.root / "modules" / self.manifest["id"]
-        self.assertEqual(self.archive.read_bytes(), (folder / "1/module.zip").read_bytes())
-        provenance = json.loads((folder / "1/submission.json").read_text())
-        self.assertEqual(self.issue()["url"], provenance["issue"])
-        self.assertEqual("example", provenance["submittedBy"])
-        self.assertEqual(self.fields["License"], provenance["license"])
-        self.assertEqual(self.fields["Testing and limitations"], provenance["testingAndLimitations"])
-        index = build(self.root)
-        self.assertEqual([self.manifest["id"]], [entry["id"] for entry in index["modules"]])
-
-    def test_update_retains_old_zip_and_rejects_duplicate_version(self):
-        self.do_import()
-        first = (self.root / "modules" / self.manifest["id"] / "1/module.zip").read_bytes()
-        with self.assertRaisesRegex(ValidationError, "strictly larger"):
-            self.do_import()
-        self.manifest.update(versionCode=2, version="1.1")
-        self.make_archive()
-        self.fields["SHA-256"] = self.digest()
-        self.do_import()
-        self.assertEqual(first, (self.root / "modules" / self.manifest["id"] / "1/module.zip").read_bytes())
-        build(self.root)
-
-    def test_public_verification_accepts_new_submitted_ids_and_rejects_missing_ones(self):
-        self.do_import()
-        build(self.root)
-        base = "https://rubcut.github.io/TModuled-OFRepo/"
-        def published(url, limit=64 * 1024 * 1024):
-            if not url.startswith(base):
-                return b"Public source repository"
-            relative = url[len(base):] or "index.html"
-            return (self.root / "dist" / relative).read_bytes()
-        with patch("verify_public.download", side_effect=published):
-            verify(self.root, base)
-            index = self.root / "dist/catalog.json"
-            content = json.loads(index.read_text())
-            content["modules"] = []
-            index.write_bytes(json_bytes(content))
-            with self.assertRaisesRegex(ValidationError, "Unexpected public module IDs"):
-                verify(self.root, base)
-
-    def test_changed_issue_hash_is_rejected_before_download(self):
-        issue = self.issue()
-        self.fields["SHA-256"] = "b" * 64
-        with self.assertRaisesRegex(ValidationError, "changed since review"):
-            import_submission(self.root, issue, self.fields["SHA-256"], downloader=lambda *_: self.fail("Downloaded unreviewed issue"))
+    def test_issue_registers_descriptor_only_after_validating_archive(self):
+        result = self.import_it()
+        self.assertEqual(self.manifest["id"], result["id"])
+        self.assertEqual(1, result["versionCode"])
+        self.assertEqual(self.descriptor["archiveSha256"], result["sha256"])
+        registry = load_registry(self.root)
+        self.assertEqual(1, len(registry))
+        self.assertEqual(DESCRIPTOR_URL, registry[0]["descriptorUrl"])
+        self.assertEqual(self.issue()["url"], registry[0]["issue"])
+        self.assertEqual("example", registry[0]["submittedBy"])
+        self.assertNotIn("license", registry[0])
         self.assertFalse((self.root / "modules").exists())
 
-    def test_automatic_import_accepts_declared_digest_with_prefix_and_verifies_bytes(self):
-        self.fields["SHA-256"] = "sha256:" + self.digest().upper()
-        result = import_submission(self.root, self.issue(), downloader=self.download)
-        self.assertEqual(self.digest(), result["sha256"])
-
-    def test_automatic_import_rejects_wrong_declared_digest(self):
-        self.fields["SHA-256"] = "sha256:" + "a" * 64
-        with self.assertRaisesRegex(ValidationError, "differs from reviewed/declared"):
-            import_submission(self.root, self.issue(), downloader=self.download)
-        self.assertFalse((self.root / "modules").exists())
-
-    def test_changed_download_or_id_leaves_no_module(self):
-        reviewed = self.digest()
-        self.manifest.update(description="Changed bytes")
-        self.make_archive()
-        with self.assertRaisesRegex(ValidationError, "differs from reviewed"):
-            self.do_import()
-        self.fields["SHA-256"] = self.digest()
-        self.fields["Module ID"] = "dev.someone.else"
-        with self.assertRaisesRegex(ValidationError, "ID differs"):
-            self.do_import()
-        self.assertNotEqual(reviewed, self.digest())
-        self.assertFalse((self.root / "modules").exists())
-
-    def test_other_hosts_and_unsupported_api_never_enter_catalog(self):
-        for changes in ({"targetPackages": ["com.other.app"]}, {"apiVersion": 2}):
-            with self.subTest(changes=changes):
-                self.manifest.update(changes)
-                self.make_archive()
-                self.fields["SHA-256"] = self.digest()
+    def test_downloaded_archive_must_match_descriptor_manifest_hash_and_tiktok_target(self):
+        for change in (
+            {"archiveSha256": "a" * 64},
+            {"name": "Changed name"},
+        ):
+            with self.subTest(change=change):
+                self.descriptor.update(change)
                 with self.assertRaises(ValidationError):
-                    self.do_import()
-                self.assertFalse((self.root / "modules").exists())
+                    self.import_it()
+                self.descriptor = self.make_descriptor()
+        self.manifest["targetPackages"] = ["com.other.app"]
+        self.archive = self.make_archive()
+        self.descriptor = self.make_descriptor()
+        with self.assertRaisesRegex(ValidationError, "TikTok only"):
+            self.import_it()
 
-    def test_issue_requires_our_repository_open_state_and_submission_label(self):
+    def test_registered_ids_and_urls_are_unique(self):
+        self.import_it()
+        with self.assertRaisesRegex(ValidationError, "already registered"):
+            self.import_it()
+
+    def test_issue_requires_correct_repository_open_state_and_submission_label(self):
         for changes in ({"url": "https://github.com/other/repo/issues/42"}, {"number": True},
                         {"state": "CLOSED"}, {"labels": []}):
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
-                parse_submission({**self.issue(), **changes}, self.digest())
+                parse_submission({**self.issue(), **changes})
 
-    def test_duplicate_fields_unchecked_terms_and_missing_fields_are_rejected(self):
-        original = copy.deepcopy(self.fields)
-        for key in ("Source URL", "License", "SHA-256"):
-            self.fields = {k: v for k, v in original.items() if k != key}
-            with self.subTest(key=key), self.assertRaises(ValidationError):
-                parse_submission(self.issue(), self.digest())
-        self.fields = original
+    def test_form_rejects_missing_duplicate_or_unchecked_fields(self):
         issue = self.issue()
-        issue["body"] += "\n\n### ZIP URL\n\nhttps://github.com/other/repo/releases/download/v1/module.zip"
+        issue["body"] += "\n\n### Module JSON URL\n\n" + DESCRIPTOR_URL
         with self.assertRaisesRegex(ValidationError, "duplicate"):
-            parse_submission(issue, self.digest())
+            parse_submission(issue)
         self.fields["Confirmations"] = "- [ ] Rights\n- [x] Limitations\n- [x] TikTok"
         with self.assertRaisesRegex(ValidationError, "confirmations"):
-            parse_submission(self.issue(), self.digest())
+            parse_submission(self.issue())
 
-    def test_issue_attachment_and_release_urls_work_but_private_or_unrelated_urls_do_not(self):
-        for url in (self.fields["ZIP URL"], "https://github.com/user-attachments/files/123/module.zip"):
-            self.assertEqual(url, archive_url(url, initial=True))
-        for url in ("http://github.com/user-attachments/files/123/module.zip", "https://127.0.0.1/module.zip",
-                    "https://github.com.evil.example/a.zip", "https://github.com/example/repo/blob/main/module.zip",
-                    "https://github.com/user-attachments/files/123/module.zip?x=1",
-                    "https://example.com/module.zip", "https://user:pass@github.com/a.zip"):
+    def test_only_raw_github_module_json_and_direct_github_zip_urls_are_accepted(self):
+        self.assertEqual(DESCRIPTOR_URL, validate_descriptor_url(DESCRIPTOR_URL))
+        self.assertEqual(ARCHIVE_URL, validate_archive_url(ARCHIVE_URL, initial=True))
+        for url in ("https://github.com/example/module/blob/main/module.json",
+                    "http://raw.githubusercontent.com/example/module/main/module.json",
+                    "https://raw.githubusercontent.com.evil.example/example/module/main/module.json",
+                    "https://raw.githubusercontent.com/example/module/main/module.json?x=1"):
             with self.subTest(url=url), self.assertRaises(ValidationError):
-                archive_url(url, initial=True)
-
-    def test_each_redirect_is_checked_before_requesting_it(self):
-        request = Request(self.fields["ZIP URL"])
-        redirects = AssetRedirects()
-        for url in ("https://evil.example/module.zip", "http://github.com/module.zip", "https://169.254.169.254/a"):
+                validate_descriptor_url(url)
+        for url in ("https://evil.example/module.zip", "https://github.com.evil.example/a.zip",
+                    "https://github.com/example/module/archive/refs/heads/main.zip"):
             with self.subTest(url=url), self.assertRaises(ValidationError):
-                redirects.redirect_request(request, None, 302, "Found", {}, url)
-        redirected = redirects.redirect_request(request, None, 302, "Found", {},
-                "https://release-assets.githubusercontent.com/asset?signature=public")
-        self.assertEqual("release-assets.githubusercontent.com", redirected.host)
+                validate_archive_url(url, initial=True)
 
-    def test_shell_syntax_in_metadata_is_preserved_as_data(self):
-        self.fields["Summary"] = '$(touch /never-execute); `echo data` <script>alert(1)</script>'
-        self.do_import()
-        listing = json.loads((self.root / "modules" / self.manifest["id"] / "listing.json").read_text())
-        self.assertEqual(self.fields["Summary"], listing["summary"])
-        build(self.root)
+    def test_external_descriptor_and_package_contract(self):
+        manifest = validate_external_descriptor(self.descriptor)
+        self.assertEqual(self.manifest, manifest)
+        checked, digest = validate_external_package(self.descriptor, self.archive)
+        self.assertEqual(self.manifest, checked)
+        self.assertEqual(self.descriptor["archiveSha256"], digest)
+
+    def test_each_external_redirect_is_checked_against_the_download_host_allowlist(self):
+        redirects = _CheckedRedirects({"github.com"})
+        request = Request(ARCHIVE_URL)
+        for target in ("https://evil.example/module.zip", "http://github.com/module.zip",
+                       "https://127.0.0.1/module.zip"):
+            with self.subTest(target=target), self.assertRaises(ValidationError):
+                redirects.redirect_request(request, None, 302, "Found", {}, target)
 
 
 if __name__ == "__main__":

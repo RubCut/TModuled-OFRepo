@@ -1,92 +1,29 @@
-name: Публикация или обновление модуля
-description: Предложить модуль для TikTok Moduled без fork и pull request
+name: Публикация внешнего модуля
+description: Предложить модуль по публичной ссылке на module.json
 title: "[Module] "
 labels: [module-submission]
 body:
   - type: markdown
     attributes:
       value: |
-        Только для TikTok Moduled. Бот автоматически проверит ZIP и создаст PR или сообщит об ошибке в комментарии.
-        Исправление issue запускает повторную проверку. Публикация — после одобрения и слияния PR сопровождающим.
-        При обновлении сохраните ID и увеличьте versionCode. ZIP должен содержать module.json, classes.dex и необязательный default-config.txt.
-        Разместите ZIP в публичном GitHub Release или прикрепите его к issue и скопируйте прямую ссылку.
+        Укажите публичный `module.json` на raw.githubusercontent.com. Он должен содержать manifest модуля, URL и SHA-256 архива, описание, категорию, теги, лицензию, ограничения/проверки, автора и ссылку на исходники.
+        Бот проверит descriptor и ZIP как данные, не исполняя код, и откроет PR для review.
+        После слияния каталог будет проверять этот URL каждый час и автоматически публиковать новые версии с увеличенным versionCode.
+        Убедитесь, что управляете URL и готовы поддерживать его доступность. Изменение URL источника потребует нового review.
   - type: input
-    id: module-id
+    id: descriptor
     attributes:
-      label: Module ID
-      description: Точный id из module.json
-      placeholder: dev.author.module
+      label: Module JSON URL
+      description: Прямая ссылка на raw.githubusercontent.com/.../module.json
+      placeholder: https://raw.githubusercontent.com/author/module/main/module.json
     validations:
       required: true
-  - type: textarea
-    id: summary
-    attributes:
-      label: Summary
-      description: Краткое описание для карточки, на русском или английском
-    validations:
-      required: true
-  - type: input
-    id: category
-    attributes:
-      label: Category
-      placeholder: Интерфейс
-    validations:
-      required: true
-  - type: input
-    id: author
-    attributes:
-      label: Author
-      description: Отображаемое имя автора
-    validations:
-      required: true
-  - type: input
-    id: source
-    attributes:
-      label: Source URL
-      description: Публичные исходники именно этой версии (commit/tag), инструкция сборки и лицензия
-      placeholder: https://github.com/author/module/tree/v1.0.0
-    validations:
-      required: true
-  - type: input
-    id: archive
-    attributes:
-      label: ZIP URL
-      description: Прямая HTTPS-ссылка на GitHub Release ZIP или вложение issue; не APK
-      placeholder: https://github.com/author/module/releases/download/v1.0.0/module.zip
-    validations:
-      required: true
-  - type: input
-    id: sha256
-    attributes:
-      label: SHA-256
-      description: 'sha256sum module.zip — 64 шестнадцатеричных символа; префикс sha256: допустим'
-    validations:
-      required: true
-  - type: input
-    id: license
-    attributes:
-      label: License
-      description: Лицензия, авторство и условия upstream
-    validations:
-      required: true
-  - type: textarea
-    id: testing
-    attributes:
-      label: Testing and limitations
-      description: Версии TikTok/Android и результаты; какие данные читает/меняет модуль, сетевые обращения, побочные эффекты и что не проверялось
-    validations:
-      required: true
-  - type: input
-    id: tags
-    attributes:
-      label: Tags
-      description: Необязательно, через запятую
   - type: checkboxes
     id: checks
     attributes:
       label: Confirmations
       options:
-        - label: Имею право распространять ZIP и исходники, сохранил авторство и условия upstream.
+        - label: Имею право распространять модуль и его исходники, сохранил авторство и условия upstream.
           required: true
         - label: Раскрыл работу с данными и ограничения; не выдаю статические/JVM-проверки за тест на устройстве.
           required: true
