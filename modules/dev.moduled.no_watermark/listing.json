@@ -1,0 +1,13 @@
+{
+  "summary": "Changes the URL used by TikTok’s native Share → Save video action: prefers the clean download URL, optionally falls back to playback, and preserves TikTok’s native behavior if neither is usable. Does not edit marks embedded in video frames.",
+  "type": "Загрузки",
+  "authorName": "TModuled contributors",
+  "sourceUrl": "https://github.com/RubCut/TModuled-OFRepo/tree/0a289a068354119be03f470575f439c10b9843d9/sources/no-watermark-module-1.0.0",
+  "tags": [
+    "TikTok",
+    "downloads",
+    "watermark"
+  ],
+  "updatedAt": "2026-12-03T07:23:17.018776Z",
+  "archive": "1/module.zip"
+}

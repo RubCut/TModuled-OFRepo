@@ -1,0 +1,11 @@
+{
+  "issue": "https://github.com/RubCut/TModuled-OFRepo/issues/4",
+  "issueUpdatedAt": "2026-12-03T07:22:54Z",
+  "submittedBy": "RubCut",
+  "archiveSha256": "961e7e75207bc5073f3643663218daff2f83c3b59349a14cd6c52dcade8e0172",
+  "archiveUrl": "https://github.com/RubCut/TModuled-OFRepo/releases/download/submission-no-watermark-v1.0.0/no-watermark-module.zip",
+  "sourceUrl": "https://github.com/RubCut/TModuled-OFRepo/tree/0a289a068354119be03f470575f439c10b9843d9/sources/no-watermark-module-1.0.0",
+  "license": "GNU AGPL-3.0. TModules contributors confirm the right to publish this module source and ZIP under AGPL-3.0. The implementation is an independent TModules implementation informed by the source-selection approach in MargyT by narezany; MargyT code is not included. Attribution and upstream project/support links are retained in the module factory config and documentation.",
+  "testingAndLimitations": "Target: TikTok com.zhiliaoapp.musically 48.0.4 (versionCode 2024800040) only. All 15 module JVM tests passed. Static inspection of the local TikTok APK confirmed the expected model, selectors, cache key and watermark-flag paths. The ZIP contains module.json, classes.dex and default-config.txt; the package produced from the published source snapshot has matching uncompressed entries. No on-device ART-hook, network download or saved gallery-file verification has been performed. The module does not alter photos, AI labels or download permissions, cannot remove a mark embedded in the video itself, and leaves native behavior when no usable clean/playback URL is available.",
+  "note": "Imported as data from an issue; code was not executed. PR review is required before publication."
+}
