@@ -1,0 +1,10 @@
+{
+  "id": "dev.moduled.unlimited_hashtags",
+  "name": "Unlimited Hashtags",
+  "description": "Disables the client-side hashtag count limit in TikTok post captions. Based on the approach in MargyT by narezany; an independent TModules module, not an official MargyT release. Caption length limits and server validation still apply. Statically verified against TikTok 48.0.4.",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "apiVersion": 1,
+  "entrypoint": "dev.moduled.hashtags.UnlimitedHashtagsModule",
+  "targetPackages": ["com.zhiliaoapp.musically"]
+}

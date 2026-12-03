@@ -1,0 +1,44 @@
+apply from: rootProject.file('gradle/module-package.gradle')
+
+dependencies {
+    testImplementation project(':core')
+    testImplementation 'org.smali:dexlib2:2.5.2'
+    testImplementation 'com.google.guava:guava:33.3.1-android'
+}
+
+def fixtureDex = layout.buildDirectory.dir('reader-fixtures')
+tasks.register('dexReaderFixtures', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = files(rootProject.resolveD8Jar())
+    mainClass = 'com.android.tools.r8.D8'
+    inputs.files(sourceSets.test.output.classesDirs)
+    outputs.dir(fixtureDex)
+    doFirst {
+        fixtureDex.get().asFile.mkdirs()
+        def classes = sourceSets.test.output.classesDirs.asFileTree.matching {
+            include '**/ReaderFixture*.class'
+        }.files
+        args = ['--min-api', '28', '--output', fixtureDex.get().asFile.absolutePath] +
+                classes.collect { it.absolutePath }
+    }
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('packageModule'), tasks.named('dexReaderFixtures')
+    systemProperty 'hashtags.modulePackage', tasks.named('packageModule').get().archiveFile.get().asFile.absolutePath
+    systemProperty 'hashtags.readerFixtures', fixtureDex.get().file('classes.dex').asFile.absolutePath
+}
+
+tasks.register('verifyHostApk', JavaExec) {
+    group = 'verification'
+    description = 'Checks the hashtag limit flag and its consumers in a local TikTok APK.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.moduled.hashtags.HostApkVerification'
+    doFirst {
+        if (!project.hasProperty('hashtagsHostApk')) {
+            throw new GradleException('Pass -PhashtagsHostApk=/absolute/path/to/tiktok.apk')
+        }
+        args = [project.property('hashtagsHostApk').toString()]
+    }
+}

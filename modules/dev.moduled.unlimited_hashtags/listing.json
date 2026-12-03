@@ -1,0 +1,17 @@
+{
+  "summary": "Disables the client-side hashtag count limit in TikTok post captions. Confirmed working on a device by the requesting user. Caption length limits and server validation still apply. Based on the MargyT approach by narezany.",
+  "type": "Publishing",
+  "authorName": "TModuled contributors",
+  "sourceUrl": "https://github.com/RubCut/TModuled-OFRepo/tree/main/sources/unlimited-hashtags-1.0.0",
+  "tags": [
+    "hashtags",
+    "captions",
+    "MargyT"
+  ],
+  "updatedAt": "2026-12-03T20:37:15.048121Z",
+  "compatibility": {
+    "versions": []
+  },
+  "authorUrl": "https://github.com/RubCut",
+  "archive": "1/module.zip"
+}

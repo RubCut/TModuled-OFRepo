@@ -1,0 +1,23 @@
+{
+  "moduleId": "dev.moduled.unlimited_hashtags",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "archiveSha256": "04abddaf4626ca5167e3f06928eb045d491f41769f02976c399fb91e12cca8e9",
+  "sourceSnapshot": "unlimited-hashtags-1.0.0",
+  "sourceInventorySha256": "2a08a572eb49dcbb3a8064873ff771ad0cf9e8c8aa34e8600bfdce1fb3037461",
+  "checks": {
+    "tests": {
+      "unlimited-hashtags-module": 17,
+      "module-api": 20,
+      "core": 119
+    },
+    "staticHostApk": {
+      "versionName": "48.0.4",
+      "versionCode": 2024800040,
+      "dexFiles": 60,
+      "switchConsumers": 4
+    },
+    "allArchiveEntriesMatchStandaloneRebuild": true,
+    "device": "Requesting user confirmed working; device Android version, exact TikTok version and detailed test steps were not provided."
+  }
+}
