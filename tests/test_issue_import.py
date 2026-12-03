@@ -75,16 +75,19 @@ class ExternalModuleSubmissionTest(unittest.TestCase):
             archive_fetcher=lambda url: self.archive.read_bytes())
 
     def test_issue_registers_descriptor_only_after_validating_archive(self):
+        previous = load_registry(self.root)
         result = self.import_it()
         self.assertEqual(self.manifest["id"], result["id"])
         self.assertEqual(1, result["versionCode"])
         self.assertEqual(self.descriptor["archiveSha256"], result["sha256"])
         registry = load_registry(self.root)
-        self.assertEqual(1, len(registry))
-        self.assertEqual(DESCRIPTOR_URL, registry[0]["descriptorUrl"])
-        self.assertEqual(self.issue()["url"], registry[0]["issue"])
-        self.assertEqual("example", registry[0]["submittedBy"])
-        self.assertNotIn("license", registry[0])
+        self.assertEqual(len(previous) + 1, len(registry))
+        self.assertTrue(all(source in registry for source in previous))
+        registered = next(source for source in registry if source["id"] == self.manifest["id"])
+        self.assertEqual(DESCRIPTOR_URL, registered["descriptorUrl"])
+        self.assertEqual(self.issue()["url"], registered["issue"])
+        self.assertEqual("example", registered["submittedBy"])
+        self.assertNotIn("license", registered)
         self.assertFalse((self.root / "modules").exists())
 
     def test_downloaded_archive_must_match_descriptor_manifest_hash_and_tiktok_target(self):

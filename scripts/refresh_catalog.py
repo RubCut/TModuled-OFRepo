@@ -21,6 +21,17 @@ def read_previous(base_url, sources):
             if isinstance(module, dict) and isinstance(module.get("id"), str)}
 
 
+def check_previous_package(mid, manifest, digest, previous):
+    old_code = previous.get("versionCode")
+    old_hash = previous.get("archiveSha256")
+    require(type(old_code) is int and isinstance(old_hash, str),
+            f"Previously published version metadata is invalid for {mid}")
+    require(manifest["versionCode"] >= old_code,
+            f"Refusing version rollback for {mid}: {manifest['versionCode']} < {old_code}")
+    require(manifest["versionCode"] != old_code or digest == old_hash,
+            f"Refusing changed package bytes without increasing versionCode for {mid}")
+
+
 def refresh(root, *, source_fetcher=fetch_source, previous=None):
     root = Path(root).resolve()
     config = config_for(root)
@@ -29,26 +40,23 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
         previous = read_previous(config["baseUrl"], sources)
     fetched = [source_fetcher(source) for source in sources]
     index = build(root)
-    index_ids = {entry["id"] for entry in index["modules"]}
     web_path = root / "dist/data/catalog.json"
     web = decode_json(web_path.read_bytes())
-    web_ids = {module["id"] for module in web["modules"]}
+    local_modules = {module["id"]: module for module in web["modules"]}
     generated = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     for item in fetched:
         source, descriptor, manifest = item["source"], item["descriptor"], item["manifest"]
         mid = manifest["id"]
-        require(mid not in index_ids and mid not in web_ids,
-                f"External module ID conflicts with a module already in the catalog: {mid}")
-        prior = previous.get(mid)
+        local = local_modules.get(mid)
+        prior = previous.get(mid, local)
+        # An approved external source may take over a locally hosted listing.
+        # Check both baselines, keeping local archives and their old URLs intact.
+        for baseline in (local, prior):
+            if baseline is not None:
+                check_previous_package(mid, manifest, item["sha256"], baseline)
         if prior:
             old_code = prior.get("versionCode")
             old_hash = prior.get("archiveSha256")
-            require(type(old_code) is int and isinstance(old_hash, str),
-                    f"Previously published version metadata is invalid for {mid}")
-            require(manifest["versionCode"] >= old_code,
-                    f"Refusing version rollback for {mid}: {manifest['versionCode']} < {old_code}")
-            require(manifest["versionCode"] != old_code or item["sha256"] == old_hash,
-                    f"Refusing changed package bytes without increasing versionCode for {mid}")
             same_package = manifest["versionCode"] == old_code and item["sha256"] == old_hash
             previous_author = prior.get("author", {}) if isinstance(prior.get("author"), dict) else {}
             metadata_changed = any((
@@ -69,6 +77,8 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
         else:
             updated_at = generated
         descriptor_url = source["descriptorUrl"]
+        index["modules"] = [entry for entry in index["modules"] if entry["id"] != mid]
+        web["modules"] = [module for module in web["modules"] if module["id"] != mid]
         index["modules"].append({"id": mid, "name": manifest["name"],
                                   "description": descriptor["summary"],
                                   "manifestUrl": descriptor_url})
@@ -97,8 +107,6 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
             if field in descriptor:
                 module[field] = descriptor[field]
         web["modules"].append(module)
-        index_ids.add(mid)
-        web_ids.add(mid)
     index["updatedAt"] = generated
     web["generatedAt"] = generated
     require(len(json_bytes(index)) <= MAX_CATALOG and len(json_bytes(web)) <= MAX_CATALOG,

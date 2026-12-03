@@ -11,6 +11,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from external_modules import load_registry
+from import_module import import_module
 from refresh_catalog import refresh
 from repository import ValidationError, json_bytes
 
@@ -49,6 +50,20 @@ class ExternalCatalogTest(unittest.TestCase):
     def run_refresh(self, *, previous=None, fetched=None):
         return refresh(self.root, source_fetcher=lambda source: fetched or self.item,
                        previous={} if previous is None else previous)
+
+    def add_local_package(self, *, version_code=1):
+        archive_path = self.root / "local.zip"
+        dex = bytearray(112)
+        dex[:8] = b"dex\n035\0"
+        struct.pack_into("<III", dex, 32, 112, 112, 0x12345678)
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr("module.json", json_bytes({**MANIFEST, "versionCode": version_code}))
+            archive.writestr("classes.dex", dex)
+        import_module(self.root, archive_path, {
+            "summary": "Local listing", "type": "Interface", "tags": [],
+            "authorName": "Example", "sourceUrl": "https://github.com/example/module",
+            "updatedAt": "2026-11-30T00:00:00Z"})
+        return archive_path.read_bytes(), hashlib.sha256(archive_path.read_bytes()).hexdigest()
 
     def test_refresh_publishes_external_descriptor_link_and_display_metadata(self):
         result = self.run_refresh()
@@ -93,6 +108,36 @@ class ExternalCatalogTest(unittest.TestCase):
         same_code_different_hash = self.fetched(version_code=2, digest="c" * 64)
         with self.assertRaisesRegex(ValidationError, "without increasing"):
             self.run_refresh(previous={MANIFEST["id"]: old}, fetched=same_code_different_hash)
+
+    def test_migration_replaces_local_listing_and_preserves_existing_download_urls(self):
+        package, digest = self.add_local_package()
+        self.run_refresh(fetched=self.fetched(digest=digest))
+        index = json.loads((self.root / "dist/catalog.json").read_text())
+        web = json.loads((self.root / "dist/data/catalog.json").read_text())
+        self.assertEqual([MANIFEST["id"]], [entry["id"] for entry in index["modules"]])
+        self.assertEqual(SOURCE["descriptorUrl"], index["modules"][0]["manifestUrl"])
+        self.assertEqual(1, len(web["modules"]))
+        self.assertEqual("Catalog card summary", web["modules"][0]["summary"])
+        old_download = self.root / f"dist/downloads/{MANIFEST['id']}/1/{digest}.zip"
+        self.assertEqual(package, old_download.read_bytes())
+        self.assertEqual(package, (self.root / f"modules/{MANIFEST['id']}/1/module.zip").read_bytes())
+        self.run_refresh(previous={MANIFEST["id"]: web["modules"][0]},
+                         fetched=self.fetched(version_code=2, digest="b" * 64))
+        updated = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"]
+        self.assertEqual(1, len(updated))
+        self.assertEqual(2, updated[0]["versionCode"])
+        self.assertEqual(package, old_download.read_bytes())
+
+    def test_migration_checks_local_and_published_version_baselines(self):
+        _, digest = self.add_local_package(version_code=2)
+        published = {MANIFEST["id"]: {"versionCode": 1, "archiveSha256": "a" * 64}}
+        with self.assertRaisesRegex(ValidationError, "rollback"):
+            self.run_refresh(previous=published)
+        with self.assertRaisesRegex(ValidationError, "without increasing"):
+            self.run_refresh(previous=published, fetched=self.fetched(version_code=2, digest="b" * 64))
+        newer_publication = {MANIFEST["id"]: {"versionCode": 3, "archiveSha256": "c" * 64}}
+        with self.assertRaisesRegex(ValidationError, "rollback"):
+            self.run_refresh(previous=newer_publication, fetched=self.fetched(version_code=2, digest=digest))
 
     def test_registry_rejects_duplicate_sources_and_wrong_fields(self):
         (self.root / "module-sources.json").write_bytes(json_bytes({

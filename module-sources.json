@@ -1,4 +1,11 @@
 {
   "schemaVersion": 1,
-  "modules": []
+  "modules": [
+    {
+      "id": "dev.moduled.tiktok_you_badges",
+      "descriptorUrl": "https://raw.githubusercontent.com/RubCut/TikTok-Moduled-TTU-Badges-module/main/module.json",
+      "issue": "https://github.com/RubCut/TModuled-OFRepo/issues/1",
+      "submittedBy": "RubCut"
+    }
+  ]
 }
