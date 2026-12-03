@@ -9,10 +9,6 @@ on:
         description: Module submission issue number (also rechecks existing issues)
         required: true
         type: string
-      reviewed_sha256:
-        description: Optional SHA-256 pinned by the maintainer
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -56,13 +52,9 @@ jobs:
             --json number,title,body,url,author,updatedAt,labels,state > "$RUNNER_TEMP/submission.json"
       - name: Check issue and ZIP without executing module code
         id: prepare
-        env:
-          REVIEWED_SHA256: ${{ inputs.reviewed_sha256 }}
         run: |
-          args=()
-          if [[ -n "$REVIEWED_SHA256" ]]; then args+=(--expected-sha256 "$REVIEWED_SHA256"); fi
           python3 scripts/submission_bot.py prepare --issue-json "$RUNNER_TEMP/submission.json" \
-            --report "$RUNNER_TEMP/import-report.json" "${args[@]}"
+            --report "$RUNNER_TEMP/import-report.json"
       - name: Validate catalog and website
         id: checks
         if: steps.prepare.outputs.status == 'ready'

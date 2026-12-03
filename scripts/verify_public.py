@@ -8,6 +8,7 @@ import sys
 import tempfile
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
+from external_modules import fetch_source, load_registry
 from repository import ValidationError, collect, inspect_archive, require, https_url, MANIFEST_FIELDS
 
 
@@ -23,7 +24,10 @@ def download(url, limit=64 * 1024 * 1024):
 
 def verify(root, base):
     local_index, _, _ = collect(root)
-    expected = {module["id"] for module in local_index["modules"]}
+    local_ids = {module["id"] for module in local_index["modules"]}
+    sources = load_registry(root)
+    remote_sources = {source["id"]: source for source in sources}
+    expected = local_ids | set(remote_sources)
     index = json.loads(download(urljoin(base, "catalog.json"), 2 * 1024 * 1024))
     web = json.loads(download(urljoin(base, "data/catalog.json"), 2 * 1024 * 1024))
     require({module["id"] for module in index["modules"]} == expected, "Unexpected public module IDs")
@@ -31,8 +35,26 @@ def verify(root, base):
     require(set(index) == {"schemaVersion", "name", "updatedAt", "modules"}, "Unsupported public index fields")
     for resource in ("", "author-guide.html", "styles.css", "app.js", "catalog-model.mjs", "app-logo.svg"):
         require(bool(download(urljoin(base, resource), 2 * 1024 * 1024)), f"Empty public resource: {resource}")
+    public_web = {module["id"]: module for module in web["modules"]}
     with tempfile.TemporaryDirectory(prefix=".repository-test-public-", dir=root) as temporary:
         for entry in index["modules"]:
+            source = remote_sources.get(entry["id"])
+            if source:
+                require(entry["manifestUrl"] == source["descriptorUrl"],
+                        "Public index changed an approved external descriptor URL")
+                current = fetch_source(source)
+                module = public_web[entry["id"]]
+                require(module.get("manifestUrl") == source["descriptorUrl"],
+                        "Public web catalog changed an approved external descriptor URL")
+                require(module.get("versionCode", -1) <= current["manifest"]["versionCode"],
+                        "Public web catalog advertises a version newer than the source")
+                if module.get("versionCode") == current["manifest"]["versionCode"]:
+                    require(module.get("archiveSha256") == current["sha256"],
+                            "Public web catalog has a different hash for the current source version")
+                require(module.get("id") == current["manifest"]["id"], "External descriptor ID mismatch")
+                print(f"Verified external descriptor + ZIP: {entry['id']} "
+                      f"(versionCode {current['manifest']['versionCode']}, SHA-256 {current['sha256']})")
+                continue
             descriptor = json.loads(download(entry["manifestUrl"], 256 * 1024))
             require(descriptor["id"] == entry["id"], "Descriptor ID mismatch")
             data = download(descriptor["downloadUrl"])

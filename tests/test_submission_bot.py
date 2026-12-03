@@ -14,7 +14,11 @@ class SubmissionBotTest(unittest.TestCase):
         self.issue = {"number": 42, "url": f"https://github.com/{bot.REPOSITORY}/issues/42",
                       "title": "Module", "body": "Form data", "state": "OPEN", "author": {"login": "author"},
                       "labels": [{"name": "module-submission"}], "updatedAt": "2026-11-30T00:00:00Z"}
-        self.module = {"id": "dev.author.module", "versionCode": 1, "sha256": "a" * 64, "issue": 42}
+        self.module = {"id": "dev.author.module", "version": "1.0.0", "versionCode": 1,
+                       "sha256": "a" * 64, "issue": 42,
+                       "descriptorUrl": "https://raw.githubusercontent.com/author/module/main/module.json",
+                       "sourceUrl": "https://github.com/author/module", "license": "AGPL-3.0",
+                       "testingAndLimitations": "JVM only; no device tests"}
         self.report = {"issue": 42, "snapshot": bot.snapshot(self.issue), "status": "ready", "module": self.module}
         self.pr = {"number": 9, "html_url": "https://github.com/RubCut/TModuled-OFRepo/pull/9",
                    "user": {"login": "github-actions[bot]"},
@@ -30,7 +34,7 @@ class SubmissionBotTest(unittest.TestCase):
     def test_prepare_imports_data_and_returns_validation_error_without_failing_workflow(self):
         with patch.object(bot, "import_submission", return_value=self.module) as importer:
             self.assertEqual("ready", bot.prepare(ROOT, self.issue)["status"])
-            importer.assert_called_once_with(ROOT, self.issue, None)
+            importer.assert_called_once_with(ROOT, self.issue)
         with patch.object(bot, "import_submission", side_effect=ValidationError("Wrong ZIP hash")):
             result = bot.prepare(ROOT, self.issue)
             self.assertEqual("invalid", result["status"])

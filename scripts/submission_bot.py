@@ -16,6 +16,10 @@ MARKER = "<!-- tmoduled-submission-bot -->"
 BOT_LOGINS = {"github-actions[bot]", "app/github-actions"}
 
 
+def safe_metadata(value):
+    return "".join(f"&#{ord(char)};" if char in "<>&`@" else char for char in str(value))
+
+
 def snapshot(issue):
     # Comments change updatedAt too; they must not invalidate an otherwise identical issue.
     content = {key: issue.get(key) for key in ("number", "url", "title", "body", "state", "author")}
@@ -23,7 +27,7 @@ def snapshot(issue):
     return hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
 
 
-def prepare(root, issue, expected_sha256=None):
+def prepare(root, issue):
     number = issue.get("number")
     require(type(number) is int and number > 0, "Invalid issue number")
     require(issue.get("url") == f"https://github.com/{REPOSITORY}/issues/{number}", "Unexpected issue repository")
@@ -31,7 +35,7 @@ def prepare(root, issue, expected_sha256=None):
     if issue.get("state") != "OPEN" or not any(label["name"] == "module-submission" for label in issue.get("labels", [])):
         return {**result, "status": "withdrawn"}
     try:
-        module = import_submission(root, issue, expected_sha256)
+        module = import_submission(root, issue)
         return {**result, "status": "ready", "module": module}
     except (ValidationError, OSError, ValueError) as error:
         return {**result, "status": "invalid", "error": str(error)[:2000]}
@@ -113,23 +117,29 @@ def publish(root, report, checks_passed):
         branch = f"submission/issue-{number}-{os.environ['GITHUB_RUN_ID']}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
         require(re.fullmatch(r"submission/issue-[0-9]+-[0-9]+-[0-9]+", branch), "Invalid bot branch")
         run("git", "switch", "-c", branch)
-        run("git", "add", "--", "modules")
+        run("git", "add", "--", "module-sources.json")
         run("git", "diff", "--cached", "--check")
         run("git", "-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
             "commit", "-m", f"Prepare module submission #{number}")
         run("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "push", "origin", branch)
         body = (f"{MARKER}\n{revision}\nModule submission: #{number}\n\n"
-                f"Module: `{module['id']}`, versionCode `{module['versionCode']}`\n\n"
+                f"Module: `{safe_metadata(module['id'])}`, version `{safe_metadata(module['version'])}` "
+                f"(versionCode `{module['versionCode']}`)\n\n"
+                f"module.json: {safe_metadata(module['descriptorUrl'])}\n\n"
+                f"Source: {safe_metadata(module['sourceUrl'])}\n\n"
+                f"License: {safe_metadata(module['license'])}\n\n"
+                f"Testing and limitations: {safe_metadata(module['testingAndLimitations'])}\n\n"
                 f"Verified ZIP SHA-256: `{module['sha256']}`\n\n"
-                "Package format, declared hash, TikTok target, tests and site build checked. "
-                "Module code was not executed. Maintainer review of source, license, authorship, "
-                "data access and limitations is required before merging. See submission.json.\n\n"
+                 "The public module.json and declared archive hash, package format, TikTok target, tests and site build were checked. "
+                 "The ZIP is not copied into this repository and module code was not executed. Maintainer review of source, license, authorship, "
+                 "data access and limitations is required before merging. After approval, the descriptor is rechecked hourly and its newer versions are published automatically.\n\n"
                 f"Closes #{number}\n")
         matching = api("pulls", "POST", {"title": f"Publish module from issue #{number}", "head": branch, "base": "main", "body": body})
     update_comment(number, f"Пакет проверен, создан PR: {matching['html_url']}\n\n"
                    f"SHA-256: `{report['module']['sha256']}`\n\n"
-                   "Теперь сопровождающий проверяет исходники и одобряет публикацию. После слияния PR модуль появится "
-                   "в каталоге, а issue закроется. Код модуля не запускался.")
+                    "Теперь сопровождающий проверяет исходники и одобряет ссылку на module.json. После слияния PR "
+                    "источник появится в реестре; каталог будет автоматически проверять и публиковать его обновления каждый час. "
+                    "Код модуля не запускался.")
 
 
 def main():
@@ -137,12 +147,11 @@ def main():
     parser.add_argument("mode", choices=("prepare", "publish"))
     parser.add_argument("--issue-json", type=Path)
     parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--expected-sha256")
     parser.add_argument("--checks-passed", action="store_true")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     if args.mode == "prepare":
-        report = prepare(root, decode_json(args.issue_json.read_bytes()), args.expected_sha256)
+        report = prepare(root, decode_json(args.issue_json.read_bytes()))
         args.report.write_bytes(json_bytes(report))
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write(f"status={report['status']}\n")
