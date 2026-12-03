@@ -1,0 +1,18 @@
+# Video downloads without watermark, 1.0.0, for TikTok 48.0.4 (2024800040).
+# Independent TModules implementation of the approach in MargyT by narezany.
+# Source: https://git.narez.xyz/narezany/MargyT
+# Reference commit: c07936c617c41e37873fe5003a699c98ee3996bc
+# Original author: https://t.me/narezany
+# Support original author: https://boosty.to/ega_link
+# This module is not an official release from the author of MargyT.
+
+# Use TikTok's normal Share -> Save video action after enabling this module.
+enabled=true
+
+# Use the playback source if the server supplies no clean download URL.
+# Disabling this keeps the original download when the clean URL is absent.
+playback_fallback=true
+
+# If neither source exists, TikTok keeps its normal download, possibly stamped.
+# Photos, AI labels and download permissions are not changed.
+# Save config, Apply changes, then restart TikTok to apply changes.

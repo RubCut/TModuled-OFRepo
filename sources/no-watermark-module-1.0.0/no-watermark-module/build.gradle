@@ -1,0 +1,26 @@
+apply from: rootProject.file('gradle/module-package.gradle')
+
+dependencies {
+    testImplementation project(':core')
+    testImplementation 'org.smali:dexlib2:2.5.2'
+    testImplementation 'com.google.guava:guava:33.3.1-android'
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('packageModule')
+    systemProperty 'download.modulePackage', tasks.named('packageModule').get().archiveFile.get().asFile.absolutePath
+}
+
+tasks.register('verifyHostApk', JavaExec) {
+    group = 'verification'
+    description = 'Verifies the video download adapter against a local TikTok APK.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.moduled.download.HostApkVerification'
+    doFirst {
+        if (!project.hasProperty('downloadHostApk')) {
+            throw new GradleException('Pass -PdownloadHostApk=/absolute/path/to/tiktok.apk')
+        }
+        args = [project.property('downloadHostApk').toString()]
+    }
+}
