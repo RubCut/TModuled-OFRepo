@@ -6,7 +6,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import submission_bot as bot
-from repository import ValidationError
+from repository import CategoryValidationError, ValidationError
 
 
 class SubmissionBotTest(unittest.TestCase):
@@ -18,7 +18,7 @@ class SubmissionBotTest(unittest.TestCase):
                        "sha256": "a" * 64, "issue": 42,
                        "descriptorUrl": "https://raw.githubusercontent.com/author/module/main/module.json",
                        "sourceUrl": "https://github.com/author/module", "license": "AGPL-3.0",
-                       "testingAndLimitations": "JVM only; no device tests"}
+                       "testingAndLimitations": "JVM only; no device tests", "category": "Загрузки"}
         self.report = {"issue": 42, "snapshot": bot.snapshot(self.issue), "status": "ready", "module": self.module}
         self.pr = {"number": 9, "html_url": "https://github.com/RubCut/TModuled-OFRepo/pull/9",
                    "user": {"login": "github-actions[bot]"},
@@ -39,6 +39,20 @@ class SubmissionBotTest(unittest.TestCase):
             result = bot.prepare(ROOT, self.issue)
             self.assertEqual("invalid", result["status"])
             self.assertEqual("Wrong ZIP hash", result["error"])
+
+    def test_category_rejection_closes_previous_pr_and_explains_retry_without_creating_a_branch(self):
+        with patch.object(bot, "import_submission", side_effect=CategoryValidationError("Неизвестная категория")):
+            report = bot.prepare(ROOT, self.issue)
+        self.assertEqual("invalid", report["status"])
+        self.assertEqual("category", report["reason"])
+        with patch.object(bot, "read_issue", return_value=self.issue), patch.object(bot, "pages", return_value=[self.pr]), \
+             patch.object(bot, "api") as api, patch.object(bot, "run") as run, patch.object(bot, "update_comment") as comment:
+            bot.publish(ROOT, report, False)
+            api.assert_called_once_with("pulls/9", "PATCH", {"state": "closed"})
+            run.assert_not_called()
+            self.assertIn("Заявка отклонена", comment.call_args.args[1])
+            self.assertIn("Неизвестная категория", comment.call_args.args[1])
+            self.assertIn("сохраните issue", comment.call_args.args[1])
 
     def test_withdrawn_issues_are_not_downloaded(self):
         with patch.object(bot, "import_submission") as importer:
@@ -68,6 +82,7 @@ class SubmissionBotTest(unittest.TestCase):
             self.assertIn("Closes #42", payload["body"])
             self.assertIn("Maintainer review", payload["body"])
             self.assertIn(self.module["sha256"], payload["body"])
+            self.assertIn("Category: Загрузки", payload["body"])
             self.assertTrue(any(call.args[:3] == ("git", "add", "--") for call in run.call_args_list))
             self.assertFalse(any("--force" in call.args or "merge" in call.args for call in run.call_args_list))
             self.assertIn("сопровождающий", comment.call_args.args[1])

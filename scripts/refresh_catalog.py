@@ -6,7 +6,8 @@ import sys
 from urllib.parse import urljoin
 
 from external_modules import fetch_bytes, fetch_source, load_registry
-from repository import MAX_CATALOG, ValidationError, config_for, decode_json, json_bytes, require
+from repository import (MAX_CATALOG, CategoryValidationError, ValidationError, config_for,
+                        decode_json, json_bytes, module_category, require)
 from build import build
 
 
@@ -46,6 +47,7 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
     generated = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     for item in fetched:
         source, descriptor, manifest = item["source"], item["descriptor"], item["manifest"]
+        category_label = module_category(descriptor["type"])["label"]
         mid = manifest["id"]
         local = local_modules.get(mid)
         prior = previous.get(mid, local)
@@ -59,9 +61,13 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
             old_hash = prior.get("archiveSha256")
             same_package = manifest["versionCode"] == old_code and item["sha256"] == old_hash
             previous_author = prior.get("author", {}) if isinstance(prior.get("author"), dict) else {}
+            try:
+                previous_category = module_category(prior.get("type"))["label"]
+            except CategoryValidationError:
+                previous_category = None
             metadata_changed = any((
                 prior.get("summary") != descriptor["summary"],
-                prior.get("type") != descriptor["type"],
+                previous_category != category_label,
                 prior.get("tags") != descriptor["tags"],
                 prior.get("license") != descriptor["license"],
                 prior.get("testingAndLimitations") != descriptor["testingAndLimitations"],
@@ -91,7 +97,7 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
             "archiveSha256": item["sha256"],
             "manifestUrl": descriptor_url,
             "summary": descriptor["summary"],
-            "type": descriptor["type"],
+            "type": category_label,
             "tags": descriptor["tags"],
             "author": author,
             "repository": descriptor.get("sourceUrl", ""),

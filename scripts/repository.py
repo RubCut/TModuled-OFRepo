@@ -26,6 +26,10 @@ class ValidationError(ValueError):
     pass
 
 
+class CategoryValidationError(ValidationError):
+    pass
+
+
 def require(condition, message):
     if not condition:
         raise ValidationError(message)
@@ -95,6 +99,43 @@ def string_list(value, field, count=32):
         text(item, field, 512)
     require(len(value) == len(set(value)), f"Duplicate {field}")
     return value
+
+
+def module_categories():
+    path = Path(__file__).resolve().parents[1] / "site/module-categories.json"
+    data = decode_json(path.read_bytes())
+    require(isinstance(data, dict) and set(data) == {"schemaVersion", "categories"}
+            and type(data["schemaVersion"]) is int and data["schemaVersion"] == 1
+            and isinstance(data["categories"], list) and 0 < len(data["categories"]) <= 32,
+            "Invalid module category registry")
+    names = set()
+    for category in data["categories"]:
+        require(isinstance(category, dict) and set(category) == {"id", "label", "description", "aliases"},
+                "Invalid module category fields")
+        require(isinstance(category["id"], str) and re.fullmatch(r"[a-z][a-z-]*", category["id"]),
+                "Invalid module category ID")
+        text(category["label"], "category label", 100)
+        text(category["description"], "category description", 512)
+        string_list(category["aliases"], "category aliases", 16)
+        for name in (category["id"], category["label"], *category["aliases"]):
+            key = " ".join(name.split()).casefold()
+            # An ID may also be the English alias of the same category.
+            require(key not in names, "Duplicate module category or alias")
+        names.update(" ".join(name.split()).casefold()
+                     for name in (category["id"], category["label"], *category["aliases"]))
+    return data["categories"]
+
+
+def module_category(value):
+    categories = module_categories()
+    key = " ".join(value.split()).casefold() if isinstance(value, str) else ""
+    for category in categories:
+        if key in {" ".join(name.split()).casefold()
+                   for name in (category["id"], category["label"], *category["aliases"])}:
+            return category
+    allowed = ", ".join(category["label"] for category in categories)
+    raise CategoryValidationError(f"Неизвестная категория: {str(value)[:100]}. Допустимые категории: {allowed}. "
+                                  "Выберите существующую категорию в заявке и укажите её в поле type в module.json.")
 
 
 def confined_file(directory, relative):
@@ -196,6 +237,7 @@ def validate_listing(listing):
     text(listing["archive"], "archive", 512)
     for field in ("summary", "type", "authorName", "updatedAt"):
         text(listing[field], field, 1000)
+    module_category(listing["type"])
     try:
         timestamp = datetime.fromisoformat(listing["updatedAt"].replace("Z", "+00:00"))
         require(timestamp.tzinfo is not None, "updatedAt must include a timezone")
@@ -261,7 +303,7 @@ def collect(root):
         entries.append({key: manifest[key] for key in ("id", "name", "description")}
                        | {"manifestUrl": manifest_url})
         modules.append({**descriptor, "manifestUrl": manifest_url, "summary": listing["summary"],
-                        "type": listing["type"], "tags": listing["tags"],
+                        "type": module_category(listing["type"])["label"], "tags": listing["tags"],
                         "author": {"name": listing["authorName"], **({"url": listing["authorUrl"]}
                                    if "authorUrl" in listing else {})},
                         "repository": listing["sourceUrl"], "updatedAt": listing["updatedAt"],
@@ -286,7 +328,8 @@ def collect(root):
     index = {"schemaVersion": 1, "name": config["name"], "updatedAt": generated, "modules": entries}
     web = {"schemaVersion": 1, "name": config["name"], "generatedAt": generated,
            "catalogUrl": urljoin(config["baseUrl"], "catalog.json"),
-           "repositoryUrl": config["sourceUrl"], "websiteUrl": config["baseUrl"], "modules": modules}
+           "repositoryUrl": config["sourceUrl"], "websiteUrl": config["baseUrl"],
+           "categories": module_categories(), "modules": modules}
     require(len(json_bytes(index)) <= MAX_CATALOG and len(json_bytes(web)) <= MAX_CATALOG,
             "Generated catalog exceeds 2 MiB")
     return index, web, artifacts

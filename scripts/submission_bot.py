@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 from import_issue import REPOSITORY, import_submission
-from repository import ValidationError, decode_json, json_bytes, require
+from repository import CategoryValidationError, ValidationError, decode_json, json_bytes, require
 
 MARKER = "<!-- tmoduled-submission-bot -->"
 BOT_LOGINS = {"github-actions[bot]", "app/github-actions"}
@@ -37,6 +37,8 @@ def prepare(root, issue):
     try:
         module = import_submission(root, issue)
         return {**result, "status": "ready", "module": module}
+    except CategoryValidationError as error:
+        return {**result, "status": "invalid", "reason": "category", "error": str(error)[:2000]}
     except (ValidationError, OSError, ValueError) as error:
         return {**result, "status": "invalid", "error": str(error)[:2000]}
 
@@ -110,7 +112,8 @@ def publish(root, report, checks_passed):
         # Quote arbitrary error text, including backticks/mentions/HTML, as inert Markdown text.
         safe_error = "".join(f"&#{ord(char)};" if char in "<>&`@" else char for char in error)
         quoted = "\n".join(f"> {line}" for line in safe_error.splitlines())
-        update_comment(number, f"Не удалось подготовить модуль:\n\n{quoted}\n\nИсправьте описание issue — бот повторит проверку автоматически. Код модуля не запускался.")
+        title = "Заявка отклонена: категория не прошла проверку." if report.get("reason") == "category" else "Не удалось подготовить модуль:"
+        update_comment(number, f"{title}\n\n{quoted}\n\nИсправьте описание issue и при необходимости type в module.json — затем сохраните issue, чтобы бот повторил проверку. Код модуля не запускался.")
         return
     if not matching:
         module = report["module"]
@@ -128,6 +131,7 @@ def publish(root, report, checks_passed):
                 f"module.json: {safe_metadata(module['descriptorUrl'])}\n\n"
                 f"Source: {safe_metadata(module['sourceUrl'])}\n\n"
                 f"License: {safe_metadata(module['license'])}\n\n"
+                f"Category: {safe_metadata(module['category'])}\n\n"
                 f"Testing and limitations: {safe_metadata(module['testingAndLimitations'])}\n\n"
                 f"Verified ZIP SHA-256: `{module['sha256']}`\n\n"
                  "The public module.json and declared archive hash, package format, TikTok target, tests and site build were checked. "

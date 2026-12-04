@@ -1,4 +1,4 @@
-import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
+import { DEFAULT_SORT, filterFacets, moduleAuthor, normalizeSort, safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
 
 (() => {
   "use strict";
@@ -9,6 +9,7 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
     query: "",
     selectedStatuses: new Set(["listed"]),
     selectedTypes: new Set(),
+    selectedAuthors: new Set(),
     sort: DEFAULT_SORT
   };
 
@@ -33,6 +34,10 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
     archivedCount: $("#archived-count"),
     catalogUpdated: $("#catalog-updated"),
     typeFilters: $("#type-filters"),
+    authorFilters: $("#author-filters"),
+    activeFilters: $("#active-filters"),
+    activeFilterCount: $("#active-filter-count"),
+    filtersApply: $("#filters-apply"),
     filters: $("#filters-panel"),
     mobileFilters: $("#mobile-filters"),
     navToggle: $("#nav-toggle"),
@@ -283,24 +288,57 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
 
   function renderTypes() {
     if (!state.catalog) return;
-    const counts = Object.create(null);
-    state.modules.forEach((m) => { counts[m.type || "Без типа"] = (counts[m.type || "Без типа"] || 0) + 1; });
-    elements.typeFilters.replaceChildren();
-    if (Object.keys(counts).length) {
-      Object.entries(counts).sort(([a],[b]) => a.localeCompare(b)).forEach(([type, cnt]) => {
-        const label = document.createElement("label");
-        label.className = "filter-option";
-        const input = document.createElement("input"); input.type = "checkbox"; input.name = "type"; input.value = type; input.checked = state.selectedTypes.has(type);
-        input.addEventListener("change", () => { if (input.checked) state.selectedTypes.add(type); else state.selectedTypes.delete(type); render(); });
-        label.append(input);
-        const mark = document.createElement("span"); mark.className = "checkmark"; label.append(mark);
-        label.append(document.createTextNode(type));
-        const count = document.createElement("small"); count.textContent = cnt; label.append(count);
-        elements.typeFilters.append(label);
-      });
-    } else {
-      const p = document.createElement("p"); p.className = "filter-muted"; p.textContent = "Типы пока не добавлены"; elements.typeFilters.append(p);
+    const types = state.catalog.categories || [...new Set(state.modules.map(m => m.type || "Без типа"))]
+      .sort((a,b) => a.localeCompare(b, "ru-RU")).map(label => ({ label }));
+    renderFilterOptions(elements.typeFilters, types, "type", state.selectedTypes);
+    const authors = [...new Set(state.modules.map(moduleAuthor))].sort((a,b) => a.localeCompare(b, "ru-RU"));
+    renderFilterOptions(elements.authorFilters, authors.map(label => ({ label })), "author", state.selectedAuthors);
+  }
+
+  function renderFilterOptions(container, options, name, selected) {
+    container.replaceChildren();
+    for (const option of options) {
+      const label = document.createElement("label");
+      label.className = "filter-option";
+      if (option.description) label.title = option.description;
+      const input = document.createElement("input");
+      input.type = "checkbox"; input.name = name; input.value = option.label; input.checked = selected.has(option.label);
+      input.addEventListener("change", () => { if (input.checked) selected.add(option.label); else selected.delete(option.label); render(); });
+      const mark = document.createElement("span"); mark.className = "checkmark";
+      const textLabel = document.createElement("span"); textLabel.className = "filter-option-label"; textLabel.textContent = option.label;
+      const count = document.createElement("small"); count.textContent = "0"; count.setAttribute("aria-hidden", "true");
+      label.append(input, mark, textLabel, count);
+      container.append(label);
     }
+    if (!options.length) {
+      const p = document.createElement("p"); p.className = "filter-muted"; p.textContent = "В каталоге пока нет записей"; container.append(p);
+    }
+  }
+
+  function renderActiveFilters() {
+    const chips = [];
+    if (state.query.trim()) chips.push([`Поиск: ${state.query.trim()}`, () => { state.query = ""; elements.search.value = ""; }]);
+    for (const type of state.selectedTypes) chips.push([type, () => state.selectedTypes.delete(type)]);
+    for (const author of state.selectedAuthors) chips.push([`Автор: ${author}`, () => state.selectedAuthors.delete(author)]);
+    if (state.selectedStatuses.has("archived")) chips.push(["Архив", () => state.selectedStatuses.delete("archived")]);
+    if (!state.selectedStatuses.has("listed")) chips.push(["Доступные скрыты", () => state.selectedStatuses.add("listed")]);
+    elements.activeFilters.replaceChildren(...chips.map(([label, remove]) => {
+      const button = document.createElement("button"); button.type = "button"; button.className = "filter-chip";
+      button.append(document.createTextNode(label), icon("close"));
+      button.setAttribute("aria-label", `Убрать фильтр: ${label}`);
+      button.addEventListener("click", () => {
+        remove();
+        for (const input of elements.filters.querySelectorAll("input[name=type],input[name=author]")) {
+          input.checked = (input.name === "type" ? state.selectedTypes : state.selectedAuthors).has(input.value);
+        }
+        $$("input[name=status]").forEach(input => { input.checked = state.selectedStatuses.has(input.value); });
+        render(); elements.search.focus({ preventScroll: true });
+      });
+      return button;
+    }));
+    elements.activeFilters.hidden = chips.length === 0;
+    elements.activeFilterCount.hidden = chips.length === 0;
+    elements.activeFilterCount.textContent = chips.length;
   }
 
   function render() {
@@ -311,7 +349,7 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
     elements.empty.hidden = visible.length !== 0;
     elements.error.hidden = true;
     if (visible.length === 0) {
-      const hasFilters = state.query || state.selectedTypes.size || state.selectedStatuses.size !== 1 || !state.selectedStatuses.has("listed");
+      const hasFilters = state.query || state.selectedTypes.size || state.selectedAuthors.size || state.selectedStatuses.size !== 1 || !state.selectedStatuses.has("listed");
       elements.emptyTitle.textContent = hasFilters ? "Ничего не нашли" : "Каталог пока пуст";
        elements.emptyDescription.textContent = hasFilters ? "Попробуйте изменить запрос или снять один из фильтров." : "Модули появятся здесь после добавления реальных пакетов в официальный репозиторий.";
     }
@@ -321,19 +359,29 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
     elements.catalogCountLabel.textContent = pluralize(total, "модуль", "модуля", "модулей");
     elements.clearSearch.hidden = !state.query;
     updateCounts();
+    renderActiveFilters();
+    elements.filtersApply.textContent = `Показать ${visible.length} ${pluralize(visible.length, "модуль", "модуля", "модулей")}`;
   }
 
   function updateCounts() {
-    const counts = { listed:0, archived:0 };
-    state.modules.forEach((m) => { if (counts[m.status] !== undefined) counts[m.status] += 1; });
-    elements.listedCount.textContent = String(counts.listed);
-    elements.archivedCount.textContent = String(counts.archived);
+    const facets = filterFacets(state.modules, state);
+    elements.listedCount.textContent = String(facets.statuses.get("listed") || 0);
+    elements.archivedCount.textContent = String(facets.statuses.get("archived") || 0);
+    for (const input of elements.filters.querySelectorAll("input")) {
+      const counts = input.name === "status" ? facets.statuses : input.name === "type" ? facets.types : facets.authors;
+      const count = counts.get(input.value) || 0;
+      const label = input.closest("label");
+      label.querySelector("small").textContent = count;
+      input.disabled = count === 0 && !input.checked;
+      label.classList.toggle("is-disabled", input.disabled);
+    }
   }
 
   function resetFilters() {
     state.query = ""; elements.search.value = "";
     state.selectedStatuses = new Set(["listed"]);
     state.selectedTypes.clear();
+    state.selectedAuthors.clear();
     $$("input[name='status']").forEach((inp) => { inp.checked = inp.value === "listed"; });
     renderTypes();
     render();
@@ -355,6 +403,7 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
     elements.emptyReset.addEventListener("click", resetFilters);
     elements.mobileFilters.addEventListener("click", () => {
       elements.filters.classList.add("open"); document.body.classList.add("nav-open");
+      elements.filters.setAttribute("role", "dialog"); elements.filters.setAttribute("aria-modal", "true");
       elements.mobileFilters.setAttribute("aria-expanded", "true");
       document.getElementById("filters-overlay")?.classList.add("open");
       document.getElementById("filters-close").focus();
@@ -367,6 +416,7 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
     const closeFilters = () => {
       const wasOpen = elements.filters.classList.contains("open");
       elements.filters.classList.remove("open");
+      elements.filters.removeAttribute("role"); elements.filters.removeAttribute("aria-modal");
       elements.mobileFilters.setAttribute("aria-expanded", "false");
       if (!elements.nav.classList.contains("open")) document.body.classList.remove("nav-open");
       document.getElementById("filters-overlay")?.classList.remove("open");
@@ -375,11 +425,12 @@ import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules }
     window.addEventListener("resize", closeFilters);
     document.getElementById("filters-overlay")?.addEventListener("click", closeFilters);
     document.getElementById("filters-close")?.addEventListener("click", closeFilters);
+    elements.filtersApply.addEventListener("click", closeFilters);
     document.addEventListener("keydown", (event) => {
       if (!elements.filters.classList.contains("open")) return;
       if (event.key === "Escape") { event.preventDefault(); closeFilters(); }
       if (event.key === "Tab") {
-        const controls = [...elements.filters.querySelectorAll("button, input")];
+        const controls = [...elements.filters.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
         const first = controls[0], last = controls.at(-1);
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }

@@ -12,7 +12,7 @@ import zipfile
 
 from repository import (MAX_ARCHIVE, MAX_DESCRIPTOR, MANIFEST_FIELDS, ValidationError,
                         decode_json, https_url, inspect_archive, module_id, require,
-                        string_list, text, validate_manifest)
+                        module_category, string_list, text, validate_manifest)
 
 RAW_HOSTS = {"raw.githubusercontent.com"}
 ASSET_HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com",
@@ -86,6 +86,7 @@ def validate_external_descriptor(value):
     validate_manifest(manifest)
     for field in ("summary", "type", "license", "testingAndLimitations", "authorName", "sourceUrl"):
         text(value[field], field, 8192 if field in {"license", "testingAndLimitations"} else 1000)
+    module_category(value["type"])
     string_list(value["tags"], "tags", 16)
     validate_archive_url(value["downloadUrl"], initial=True)
     digest = value["archiveSha256"]

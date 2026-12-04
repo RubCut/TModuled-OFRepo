@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    {"id": "interface", "label": "Интерфейс", "description": "Оформление приложения, профиль, значки и баннеры.", "aliases": ["Interface"]},
+    {"id": "feed", "label": "Лента и поиск", "description": "Рекомендации, поиск и отображение контента в ленте.", "aliases": ["Feed", "Feed and search"]},
+    {"id": "downloads", "label": "Загрузки", "description": "Скачивание и сохранение видео и другого контента.", "aliases": ["Downloads"]},
+    {"id": "region", "label": "Регион", "description": "Настройки страны, оператора и локальных сигналов региона.", "aliases": ["Region"]},
+    {"id": "publishing", "label": "Публикации", "description": "Публикация видео, подписи, хештеги и параметры постов.", "aliases": ["Publishing"]}
+  ]
+}

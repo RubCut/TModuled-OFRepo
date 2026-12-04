@@ -48,6 +48,20 @@ Required fields are the eight fields of the archive's own `module.json`, plus
 optional fields you do not use. Replace the hash placeholder with the lowercase
 output of `sha256sum module.zip`.
 
+`type` must resolve to an existing category in `site/module-categories.json`:
+`Интерфейс`, `Лента и поиск`, `Загрузки`, `Регион` or `Публикации`.
+The registry also lists accepted English aliases and stable IDs; for example,
+`Interface` and `interface` resolve to `Интерфейс`. Labels are normalized for
+display, so aliases never create duplicate website filters.
+
+Select the matching **Module category** in the issue form. The bot rejects unknown
+categories and a mismatch between the issue selection and descriptor `type`
+before downloading the archive or registering its source. It explains the error
+and does not create a PR; edit and save the issue to retry. The bot checks declared
+metadata; maintainers review whether the category actually describes the code.
+New categories require a reviewed change to the registry, the issue form, and
+the author guide; tests enforce that their category lists agree.
+
 The downloaded ZIP must contain only root-level `module.json`, `classes.dex`, and
 optional `default-config.txt`. Its inner `module.json` must exactly match the
 descriptor's eight manifest fields. ZIP SHA-256 is checked over the exact bytes.

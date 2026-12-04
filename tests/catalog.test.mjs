@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules } from "../site/catalog-model.mjs";
+import { DEFAULT_SORT, filterFacets, normalizeSort, safeUrl, validateCatalog, visibleModules } from "../site/catalog-model.mjs";
 
 const module = { id: "example.module", name: "Баннер", summary: "Профиль", author: { name: "Автор" },
   status: "listed", type: "Интерфейс", tags: ["баннер"], compatibility: { android: ["Android 12"] },
@@ -32,6 +32,32 @@ test("status and type selections compose without changing input", () => {
   assert.deepEqual(visibleModules([module], { ...options, selectedStatuses: new Set() }), []);
   assert.deepEqual(visibleModules([module], { ...options, selectedTypes: new Set(["Другой"]) }), []);
   assert.deepEqual(visibleModules([module], options), [module]);
+});
+
+test("multiple categories are ORed and compose with author, status and search filters", () => {
+  const other = { ...module, id: "other", name: "Скачать", type: "Загрузки", author: { name: "Другой" } };
+  const archived = { ...module, id: "archived", status: "archived" };
+  const missingAuthor = { ...module, id: "no-author", author: undefined };
+  const records = [module, other, archived, missingAuthor];
+  const selectedTypes = new Set(["Интерфейс", "Загрузки"]);
+  assert.deepEqual(visibleModules(records, { ...options, selectedTypes, selectedAuthors: new Set(["Автор"]) }), [module]);
+  assert.deepEqual(visibleModules(records, { ...options, selectedAuthors: new Set(["Автор не указан"]) }), [missingAuthor]);
+  assert.deepEqual(visibleModules(records, { ...options, query: "  профиль   АВТОР " }), [module]);
+  assert.deepEqual(visibleModules(records, { ...options, query: "профиль несуществующий" }), []);
+});
+
+test("facet counts respect the other filters while keeping alternatives in the same group available", () => {
+  const other = { ...module, id: "other", type: "Загрузки", author: { name: "Другой" } };
+  const archived = { ...module, id: "archived", status: "archived" };
+  const facets = filterFacets([module, other, archived], {
+    ...options, selectedTypes: new Set(["Интерфейс"]), selectedAuthors: new Set(["Автор"])
+  });
+  assert.deepEqual(Object.fromEntries(facets.statuses), { listed: 1, archived: 1 });
+  assert.deepEqual(Object.fromEntries(facets.types), { "Интерфейс": 1 });
+  assert.deepEqual(Object.fromEntries(facets.authors), { "Автор": 1 });
+  const alternatives = filterFacets([module, other, archived], { ...options, selectedTypes: new Set(["Интерфейс"]) });
+  assert.deepEqual(Object.fromEntries(alternatives.types), { "Интерфейс": 1, "Загрузки": 1 });
+  assert.deepEqual(Object.fromEntries(alternatives.authors), { "Автор": 1 });
 });
 
 test("updated sort uses actual timestamps, not timezone string order", () => {

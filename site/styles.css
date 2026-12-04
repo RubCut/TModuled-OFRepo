@@ -174,7 +174,7 @@ pre code{padding:0;background:none;color:inherit;font-size:inherit}
 .sort-control select{grid-column:2;min-width:0;width:100%;height:28px;border:0;background:transparent;color:var(--md-on-surface);font-size:.875rem;cursor:pointer;padding:0 5px 0 0}
 .sort-control select:focus-visible{outline:2px solid var(--md-primary);outline-offset:3px}
 .catalog-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:36px;align-items:start}
-.filters-panel{position:sticky;top:calc(var(--topbar-h) + 24px);padding:0 24px 0 0;border-right:1px solid var(--md-outline-variant)}
+.filters-panel{position:sticky;top:calc(var(--topbar-h) + 24px);max-height:calc(100dvh - var(--topbar-h) - 48px);overflow-y:auto;scrollbar-width:thin;padding:0 20px 0 0;border-right:1px solid var(--md-outline-variant)}
 .results-column,.module-content{min-width:0}
 .filters-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
 .filters-head h3{margin:0;font-size:1.125rem;font-weight:600}
@@ -191,6 +191,17 @@ pre code{padding:0;background:none;color:inherit;font-size:inherit}
 .filter-option input:focus-visible+.checkmark{outline:3px solid var(--md-primary);outline-offset:2px}
 .filter-option small{margin-left:auto;color:var(--md-on-surface-variant);font-size:.8125rem}
 .filter-muted{margin:0;color:var(--md-on-surface-variant);font-size:.875rem}
+.filter-hint{margin:-8px 0 10px;color:var(--md-on-surface-variant);font-size:.6875rem}
+.filter-option-label{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.filter-option{min-height:42px;font-size:.8125rem;gap:10px}
+.filter-option small{min-width:12px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
+.filter-option.is-disabled{opacity:.45;cursor:default}
+.filters-footer{display:none}
+.active-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.filter-chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 12px;border:1px solid var(--md-outline-variant);border-radius:var(--radius-full);color:var(--md-primary);font-size:.75rem;line-height:1.4;overflow-wrap:anywhere;text-align:left}
+.filter-chip:hover{background:var(--md-primary-container)}
+.filter-chip .icon{width:14px;height:14px;flex-shrink:0}
+.active-filter-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding-inline:5px;border-radius:50%;background:var(--md-primary);color:var(--md-on-primary);font-size:10px}
 .results-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;min-height:44px}
 .results-bar p{margin:0;color:var(--md-on-surface-variant);font-size:.875rem}
 .mobile-filters-btn{display:none}
@@ -294,10 +305,12 @@ pre code{padding:0;background:none;color:inherit;font-size:inherit}
   .stats-grid{grid-template-columns:repeat(2,1fr)}
   .process-grid{grid-template-columns:1fr}
   .catalog-layout{grid-template-columns:1fr}
-  .filters-panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,calc(100vw - 24px));z-index:160;padding:24px;background:var(--md-surface-container-low);border-right:0;border-left:1px solid var(--md-outline-variant);transform:translateX(100%);visibility:hidden;transition:transform var(--transition-slow);overflow-y:auto;max-height:100vh}
+  .filters-panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,calc(100vw - 24px));z-index:160;padding:24px;background:var(--md-surface-container-low);border-right:0;border-left:1px solid var(--md-outline-variant);transform:translateX(100%);visibility:hidden;transition:transform var(--transition-slow);overflow-y:auto;max-height:100dvh;overscroll-behavior:contain}
   .filters-panel.open{transform:none;visibility:visible;opacity:1}
   .filters-close{display:inline-grid}
   .mobile-filters-btn{display:inline-flex}
+  .filters-footer{display:block;position:sticky;bottom:-24px;margin-bottom:-24px;padding:16px 0 24px;background:var(--md-surface-container-low);border-top:1px solid var(--md-outline-variant)}
+  .filters-footer .btn{width:100%;min-height:46px}
   .footer-inner{grid-template-columns:1fr;gap:32px}
   .footer-meta{align-items:flex-start;text-align:left}
 }

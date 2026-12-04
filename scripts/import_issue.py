@@ -7,11 +7,11 @@ import sys
 from external_modules import (RAW_HOSTS, ASSET_HOSTS, fetch_bytes, inspect_source,
                               load_registry, validate_archive_url, validate_descriptor_url,
                               validate_external_descriptor)
-from repository import (MAX_ARCHIVE, MAX_DESCRIPTOR, ValidationError, decode_json,
-                        json_bytes, require, text)
+from repository import (MAX_ARCHIVE, MAX_DESCRIPTOR, CategoryValidationError, ValidationError, decode_json,
+                        json_bytes, module_category, require, text)
 
 REPOSITORY = "RubCut/TModuled-OFRepo"
-FIELDS = {"Module JSON URL", "Confirmations"}
+FIELDS = {"Module JSON URL", "Module category", "Confirmations"}
 
 
 def descriptor_url(url):
@@ -35,7 +35,10 @@ def parse_submission(issue):
         label, value = sections[index].strip(), sections[index + 1].strip()
         require(label in FIELDS and label not in fields, "Unknown or duplicate issue form field")
         fields[label] = "" if value == "_No response_" else value
+    if "Module category" not in fields:
+        raise CategoryValidationError("В заявке не выбрана категория. Добавьте поле Module category из актуальной формы заявки.")
     require(set(fields) == FIELDS, "Incomplete issue form")
+    module_category(fields["Module category"])
     for label in FIELDS - {"Confirmations"}:
         text(fields[label], label)
     descriptor_url(fields["Module JSON URL"])
@@ -53,6 +56,12 @@ def import_submission(root, issue, *, descriptor_fetcher=None,
     descriptor_bytes = descriptor_fetcher(fields["Module JSON URL"])
     descriptor = decode_json(descriptor_bytes)
     validate_external_descriptor(descriptor)
+    selected_category = module_category(fields["Module category"])
+    descriptor_category = module_category(descriptor["type"])
+    if selected_category["id"] != descriptor_category["id"]:
+        raise CategoryValidationError(f"Категория заявки «{selected_category['label']}» не совпадает с type в module.json "
+                                      f"(«{descriptor_category['label']}»). Выберите одинаковую подходящую категорию "
+                                      "в заявке и descriptor; описание категорий есть в инструкции для авторов.")
     archive_url = descriptor.get("downloadUrl") if isinstance(descriptor, dict) else None
     require(isinstance(archive_url, str), "module.json must include downloadUrl")
     validate_archive_url(archive_url, initial=True)
@@ -79,6 +88,7 @@ def import_submission(root, issue, *, descriptor_fetcher=None,
             "descriptorUrl": fields["Module JSON URL"],
             "sourceUrl": descriptor["sourceUrl"],
             "license": descriptor["license"],
+            "category": descriptor_category["label"],
             "testingAndLimitations": descriptor["testingAndLimitations"]}
 
 

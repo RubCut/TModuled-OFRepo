@@ -10,12 +10,26 @@ body:
         Бот проверит descriptor и ZIP как данные, не исполняя код, и откроет PR для review.
         После слияния каталог будет проверять этот URL каждый час и автоматически публиковать новые версии с увеличенным versionCode.
         Убедитесь, что управляете URL и готовы поддерживать его доступность. Изменение URL источника потребует нового review.
+        Выберите существующую категорию по назначению модуля. Неизвестная категория или несовпадение с `type` в `module.json` приведут к отклонению заявки до создания PR.
   - type: input
     id: descriptor
     attributes:
       label: Module JSON URL
       description: Прямая ссылка на raw.githubusercontent.com/.../module.json
       placeholder: https://raw.githubusercontent.com/author/module/main/module.json
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Module category
+      description: Категория должна соответствовать назначению модуля и полю type в module.json. Описания — в инструкции для авторов.
+      options:
+        - Интерфейс
+        - Лента и поиск
+        - Загрузки
+        - Регион
+        - Публикации
     validations:
       required: true
   - type: checkboxes

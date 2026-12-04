@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import Mock
 from urllib.request import Request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +17,7 @@ from external_modules import (_CheckedRedirects, load_registry, validate_archive
                               validate_descriptor_url, validate_external_descriptor,
                               validate_external_package)
 from import_issue import import_submission, parse_submission
-from repository import ValidationError, json_bytes
+from repository import CategoryValidationError, ValidationError, json_bytes
 
 MANIFEST = {"id": "dev.example.module", "name": "Example", "description": "Example module",
             "version": "1.0.0", "versionCode": 1, "apiVersion": 1,
@@ -43,6 +44,7 @@ class ExternalModuleSubmissionTest(unittest.TestCase):
         self.descriptor = self.make_descriptor()
         self.fields = {
             "Module JSON URL": DESCRIPTOR_URL,
+            "Module category": "Загрузки",
             "Confirmations": "- [x] Rights\n- [x] Limitations\n- [X] TikTok",
         }
 
@@ -80,6 +82,7 @@ class ExternalModuleSubmissionTest(unittest.TestCase):
         self.assertEqual(self.manifest["id"], result["id"])
         self.assertEqual(1, result["versionCode"])
         self.assertEqual(self.descriptor["archiveSha256"], result["sha256"])
+        self.assertEqual("Загрузки", result["category"])
         registry = load_registry(self.root)
         self.assertEqual(len(previous) + 1, len(registry))
         self.assertTrue(all(source in registry for source in previous))
@@ -105,6 +108,36 @@ class ExternalModuleSubmissionTest(unittest.TestCase):
         self.descriptor = self.make_descriptor()
         with self.assertRaisesRegex(ValidationError, "TikTok only"):
             self.import_it()
+
+    def test_unknown_or_missing_issue_category_is_rejected_before_any_download_or_registry_write(self):
+        baseline = (self.root / "module-sources.json").read_bytes()
+        for category in ["Новая категория", "_No response_", "", "Unknown"]:
+            self.fields["Module category"] = category
+            descriptor_fetcher, archive_fetcher = Mock(), Mock()
+            with self.subTest(category=category), self.assertRaises(CategoryValidationError):
+                import_submission(self.root, self.issue(), descriptor_fetcher=descriptor_fetcher, archive_fetcher=archive_fetcher)
+            descriptor_fetcher.assert_not_called()
+            archive_fetcher.assert_not_called()
+            self.assertEqual(baseline, (self.root / "module-sources.json").read_bytes())
+        del self.fields["Module category"]
+        with self.assertRaisesRegex(CategoryValidationError, "Module category"):
+            self.import_it()
+
+    def test_unknown_descriptor_category_or_mismatch_rejects_before_zip_download_and_registration(self):
+        baseline = (self.root / "module-sources.json").read_bytes()
+        for category in ["Some new category", "Интерфейс"]:
+            self.descriptor["type"] = category
+            archive_fetcher = Mock()
+            with self.subTest(category=category), self.assertRaises(CategoryValidationError):
+                import_submission(self.root, self.issue(), descriptor_fetcher=lambda url: json_bytes(self.descriptor),
+                                  archive_fetcher=archive_fetcher)
+            archive_fetcher.assert_not_called()
+            self.assertEqual(baseline, (self.root / "module-sources.json").read_bytes())
+
+    def test_approved_english_alias_matches_the_issue_category(self):
+        self.fields["Module category"] = "Интерфейс"
+        self.descriptor["type"] = "Interface"
+        self.assertEqual("Интерфейс", self.import_it()["category"])
 
     def test_registered_ids_and_urls_are_unique(self):
         self.import_it()

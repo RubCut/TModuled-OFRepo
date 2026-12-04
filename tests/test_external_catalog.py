@@ -101,6 +101,17 @@ class ExternalCatalogTest(unittest.TestCase):
         module = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"][0]
         self.assertNotEqual(old["updatedAt"], module["updatedAt"])
 
+    def test_category_alias_normalization_does_not_make_an_unchanged_module_look_updated(self):
+        self.item["descriptor"]["type"] = "Interface"
+        self.run_refresh()
+        first = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"][0]
+        self.assertEqual("Интерфейс", first["type"])
+        first["type"] = "Interface"
+        self.run_refresh(previous={MANIFEST["id"]: first})
+        second = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"][0]
+        self.assertEqual("Интерфейс", second["type"])
+        self.assertEqual(first["updatedAt"], second["updatedAt"])
+
     def test_refresh_rejects_rollback_and_mutable_reuse_of_version_code(self):
         old = {"versionCode": 2, "archiveSha256": "b" * 64, "updatedAt": "2026-11-30T00:00:00Z"}
         with self.assertRaisesRegex(ValidationError, "rollback"):

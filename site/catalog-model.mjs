@@ -53,13 +53,32 @@ function compareModules(a, b, sort) {
   return (sort === "oldest" ? ad - bd : bd - ad) || compareName(a, b);
 }
 
-export function visibleModules(modules, { query, selectedStatuses, selectedTypes, sort }) {
-  const q = query.trim().toLocaleLowerCase("ru-RU");
+export const moduleAuthor = module => module.author?.name?.trim() || "Автор не указан";
+
+export function visibleModules(modules, { query, selectedStatuses, selectedTypes, selectedAuthors = new Set(), sort }) {
+  const terms = query.trim().toLocaleLowerCase("ru-RU").split(/\s+/).filter(Boolean);
   return modules.filter((module) => {
     const searchable = [module.name, module.summary, module.description, module.type, module.id,
       module.author?.name, ...module.tags, ...(module.compatibility?.versions || []),
       ...(module.compatibility?.android || [])].filter(Boolean).join(" ").toLocaleLowerCase("ru-RU");
     return selectedStatuses.has(module.status) && (!selectedTypes.size || selectedTypes.has(module.type || "Без типа"))
-      && (!q || searchable.includes(q));
+      && (!selectedAuthors.size || selectedAuthors.has(moduleAuthor(module)))
+      && terms.every(term => searchable.includes(term));
   }).sort((a, b) => compareModules(a, b, normalizeSort(sort)));
+}
+
+export function filterFacets(modules, options) {
+  const count = (records, key) => {
+    const values = new Map();
+    for (const module of records) {
+      const value = key(module);
+      values.set(value, (values.get(value) || 0) + 1);
+    }
+    return values;
+  };
+  return {
+    statuses: count(visibleModules(modules, { ...options, selectedStatuses: new Set(["listed", "archived"]) }), m => m.status),
+    types: count(visibleModules(modules, { ...options, selectedTypes: new Set() }), m => m.type || "Без типа"),
+    authors: count(visibleModules(modules, { ...options, selectedAuthors: new Set() }), moduleAuthor)
+  };
 }

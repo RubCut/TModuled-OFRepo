@@ -9,7 +9,8 @@ import tempfile
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 from external_modules import fetch_source, load_registry
-from repository import ValidationError, collect, inspect_archive, require, https_url, MANIFEST_FIELDS
+from repository import (ValidationError, collect, inspect_archive, require, https_url,
+                        module_categories, module_category, MANIFEST_FIELDS)
 
 
 def download(url, limit=64 * 1024 * 1024):
@@ -33,7 +34,13 @@ def verify(root, base):
     require({module["id"] for module in index["modules"]} == expected, "Unexpected public module IDs")
     require({module["id"] for module in web["modules"]} == expected, "Unexpected public web module IDs")
     require(set(index) == {"schemaVersion", "name", "updatedAt", "modules"}, "Unsupported public index fields")
-    for resource in ("", "author-guide.html", "styles.css", "app.js", "catalog-model.mjs", "app-logo.svg"):
+    require(web.get("categories") == module_categories(), "Public category registry differs from the approved filters")
+    require(json.loads(download(urljoin(base, "module-categories.json")))["categories"] == module_categories(),
+            "Public category reference differs from the catalog")
+    for module in web["modules"]:
+        require(module.get("type") == module_category(module.get("type"))["label"],
+                "Public module category is not canonical")
+    for resource in ("", "author-guide.html", "styles.css", "app.js", "catalog-model.mjs", "app-logo.svg", "assets/google-sans.woff"):
         require(bool(download(urljoin(base, resource), 2 * 1024 * 1024)), f"Empty public resource: {resource}")
     public_web = {module["id"]: module for module in web["modules"]}
     with tempfile.TemporaryDirectory(prefix=".repository-test-public-", dir=root) as temporary:

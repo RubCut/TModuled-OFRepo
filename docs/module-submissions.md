@@ -1,9 +1,15 @@
 # Публикация модулей через Issues
 
 1. Автор заполняет [форму](https://github.com/RubCut/TModuled-OFRepo/issues/new?template=module.yml):
-   публичная ссылка на `module.json` (`raw.githubusercontent.com`). Descriptor включает
+   публичная ссылка на `module.json` (`raw.githubusercontent.com`) и категория из существующего списка. Descriptor включает
    ZIP URL и SHA-256, module manifest, карточку, лицензию, сведения о проверках и
    ограничениях, автора и исходники. Только TikTok; см. [формат descriptor](EXTERNAL_MODULE_DESCRIPTOR.md).
+   Категория выбирается по назначению модуля; список и английские синонимы находятся в
+   [`site/module-categories.json`](../site/module-categories.json). Поле `type` в descriptor
+   должно обозначать ту же категорию. Неизвестное значение, отсутствие выбора или несовпадение
+   отклоняются до скачивания ZIP и регистрации источника. Бот объясняет причину и не создаёт PR;
+   исправьте descriptor и сохраните issue для повторной проверки. Соответствие категории
+   реальному поведению кода проверяет сопровождающий.
 2. **Module submission bot** автоматически запускается на открытие, редактирование,
    повторное открытие issue и добавление label `module-submission`. Descriptor скачивается
    только с `raw.githubusercontent.com`, ZIP — с публичных GitHub Release/

@@ -157,16 +157,23 @@
               <label class="filter-option"><input type="checkbox" name="status" value="archived"><span class="checkmark"></span><span>Архив</span><small id="archived-count">—</small></label>
             </fieldset>
             <fieldset class="filter-group">
-              <legend>Тип</legend>
-              <div id="type-filters" class="dynamic-filters"><p class="filter-muted">Загружаем типы…</p></div>
+              <legend>Категории</legend>
+              <p class="filter-hint">Можно выбрать несколько</p>
+              <div id="type-filters" class="dynamic-filters"><p class="filter-muted">Загружаем категории…</p></div>
             </fieldset>
+            <fieldset class="filter-group">
+              <legend>Авторы</legend>
+              <div id="author-filters" class="dynamic-filters"><p class="filter-muted">Загружаем авторов…</p></div>
+            </fieldset>
+            <div class="filters-footer"><button id="filters-apply" class="btn btn-filled" type="button">Показать результаты</button></div>
           </aside>
 
           <div class="results-column reveal">
             <div class="results-bar">
               <p id="results-summary" aria-live="polite">Загружаем записи…</p>
-              <button id="mobile-filters" class="btn btn-tonal btn-sm mobile-filters-btn" type="button" aria-controls="filters-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg> Фильтры</button>
+              <button id="mobile-filters" class="btn btn-tonal btn-sm mobile-filters-btn" type="button" aria-controls="filters-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg> Фильтры <span id="active-filter-count" class="active-filter-count" hidden></span></button>
             </div>
+            <div id="active-filters" class="active-filters" role="group" aria-label="Выбранные фильтры" hidden></div>
             <div id="module-grid" class="module-grid" aria-live="polite" aria-busy="true"></div>
             <div id="empty-state" class="empty-state" hidden>
               <div class="empty-icon"><svg class="icon"><use href="#i-empty"></use></svg></div>
