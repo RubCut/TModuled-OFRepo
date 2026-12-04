@@ -1,20 +1,21 @@
 <!doctype html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Как предложить модуль в официальный репозиторий TikTok Moduled.">
-  <meta name="theme-color" content="#fef7ff">
+  <meta name="theme-color" content="#141218">
   <title>Авторам модулей — TikTok Moduled</title>
   <link rel="icon" type="image/svg+xml" href="app-logo.svg">
+  <link rel="preload" href="assets/google-sans.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="styles.css">
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('tm-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script>
+  <script>try{var t=localStorage.getItem('tm-theme')==='light'?'light':'dark';document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==='dark'?'#141218':'#fef7ff'}catch(e){}</script>
 </head>
 <body>
   <a class="skip-link" href="#guide">Перейти к инструкции</a>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="index.html"><img class="brand-mark" src="app-logo.svg" width="40" height="40" alt=""><span class="brand-text"><strong>TikTok</strong> Moduled</span></a>
+      <a class="brand" href="index.html"><img class="brand-mark" src="app-logo.svg" width="40" height="40" alt=""><span class="brand-text"><strong>TModules</strong><small>ОФИЦИАЛЬНЫЙ КАТАЛОГ</small></span></a>
       <a class="btn btn-tonal btn-sm" href="index.html#catalog">В каталог</a>
     </div>
   </header>
@@ -105,7 +106,7 @@ npm run preview</code></pre>
     <p><a href="catalog.json"><code>catalog.json</code></a> — строгий индекс приложения;
       у внешних модулей <code>manifestUrl</code> ведёт к авторскому <code>module.json</code>
       с версией, HTTPS-ссылкой на ZIP и SHA-256.
-      Расширенные поля для карточек находятся отдельно в <a href="data/catalog.json"><code>data/catalog.json</code></a>.</p>
+      Расширенные поля для сайта находятся отдельно в <a href="data/catalog.json"><code>data/catalog.json</code></a>.</p>
     <p>ZIP внешних модулей остаётся на сервере автора. Каталог перепроверяет hash и versionCode каждый час.
       Приложение использует этот репозиторий по умолчанию. Официальные пакеты устанавливаются и включаются без предупреждения о неизвестном коде;
       SHA-256, формат пакета и совместимость по-прежнему проверяются. Установка и включение — отдельные действия пользователя.</p>

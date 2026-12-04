@@ -1,4 +1,4 @@
-import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
+import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
 
 (() => {
   "use strict";
@@ -9,7 +9,7 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     query: "",
     selectedStatuses: new Set(["listed"]),
     selectedTypes: new Set(),
-    sort: "name"
+    sort: DEFAULT_SORT
   };
 
   const $ = (s) => document.querySelector(s);
@@ -70,15 +70,15 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     const t = theme === "dark" ? "dark" : "light";
     document.documentElement.dataset.theme = t;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = t === "dark" ? "#1d1b20" : "#fef7ff";
+    if (meta) meta.content = t === "dark" ? "#141218" : "#fef7ff";
     if (elements.themeToggle) {
       elements.themeToggle.setAttribute("aria-label", t === "dark" ? "Переключить на светлую тему" : "Переключить на тёмную тему");
     }
     if (persist) try { localStorage.setItem("tm-theme", t); } catch {}
   }
   function initTheme() {
-    let t = "light";
-    try { t = localStorage.getItem("tm-theme") || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light"); } catch {}
+    let t = "dark";
+    try { t = localStorage.getItem("tm-theme") === "light" ? "light" : "dark"; } catch {}
     applyTheme(t, false);
 
   }
@@ -134,7 +134,7 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     }
     const obs = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("visible"); obs.unobserve(e.target); } });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    }, { threshold: 0, rootMargin: "0px 0px -24px 0px" });
     items.forEach((el, i) => { el.classList.add("reveal-pending"); el.style.transitionDelay = `${Math.min(i % 4, 3) * 60}ms`; obs.observe(el); });
   }
 
@@ -154,10 +154,9 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     return s;
   }
 
-  function createCard(module, index) {
+  function createCard(module) {
     const article = document.createElement("article");
     article.className = "module-card";
-    article.style.transitionDelay = `${Math.min(index, 8) * 50}ms`;
 
     const top = document.createElement("div");
     top.className = "module-card-top";
@@ -165,18 +164,22 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     mIcon.className = "module-icon";
     mIcon.append(icon("package"));
     top.append(mIcon);
-    const badge = makeTag(statusLabel(module.status), `status-badge ${module.status}`);
-    top.append(badge);
     article.append(top);
 
+    const content = document.createElement("div");
+    content.className = "module-content";
+    const heading = document.createElement("div");
+    heading.className = "module-heading";
     const h3 = document.createElement("h3");
     h3.textContent = text(module.name, "Без названия");
-    article.append(h3);
+    heading.append(h3, makeTag(statusLabel(module.status), `status-badge ${module.status}`));
+    content.append(heading);
+    article.append(content);
 
     const summary = document.createElement("p");
     summary.className = "module-summary";
     summary.textContent = text(module.summary, text(module.description, "Описание отсутствует."));
-    article.append(summary);
+    content.append(summary);
 
     const details = document.createElement("ul");
     details.className = "module-details";
@@ -190,7 +193,7 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     if (compat.length) {
       const li = document.createElement("li"); li.textContent = `Совместимость: ${compat.slice(0, 2).join(" · ")}`; details.append(li);
     }
-    if (details.children.length) article.append(details);
+    if (details.children.length) content.append(details);
 
     if (module.archiveSha256) {
       const hash = document.createElement("ul");
@@ -201,13 +204,13 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
       code.title = module.archiveSha256;
       li.append(code);
       hash.append(li);
-      article.append(hash);
+      content.append(hash);
     }
 
     const tags = document.createElement("div");
     tags.className = "module-tags";
     [module.type, ...(module.tags || [])].filter(Boolean).slice(0, 4).forEach((t) => tags.append(makeTag(t)));
-    if (tags.children.length) article.append(tags);
+    if (tags.children.length) content.append(tags);
 
     const meta = document.createElement("div");
     meta.className = "module-meta";
@@ -218,7 +221,7 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     const updated = document.createElement("strong");
     updated.textContent = formatDate(module.updatedAt);
     meta.append(id, updated);
-    article.append(meta);
+    content.append(meta);
 
     const actions = document.createElement("div");
     actions.className = "module-actions";
@@ -303,7 +306,7 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
   function render() {
     if (!state.catalog) return;
     const visible = getVisibleModules();
-    elements.grid.replaceChildren(...visible.map((m, i) => createCard(m, i)));
+    elements.grid.replaceChildren(...visible.map((module) => createCard(module)));
     elements.grid.setAttribute("aria-busy", "false");
     elements.empty.hidden = visible.length !== 0;
     elements.error.hidden = true;
@@ -331,7 +334,6 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
     state.query = ""; elements.search.value = "";
     state.selectedStatuses = new Set(["listed"]);
     state.selectedTypes.clear();
-    state.sort = "name"; elements.sort.value = "name";
     $$("input[name='status']").forEach((inp) => { inp.checked = inp.value === "listed"; });
     renderTypes();
     render();
@@ -339,9 +341,16 @@ import { safeUrl, validateCatalog, visibleModules } from "./catalog-model.mjs";
 
   // Controls
   function wireControls() {
+    try { state.sort = normalizeSort(localStorage.getItem("tm-sort")); } catch {}
+    elements.sort.value = state.sort;
     elements.search.addEventListener("input", () => { state.query = elements.search.value; render(); });
     elements.clearSearch.addEventListener("click", () => { elements.search.value = ""; state.query = ""; render(); elements.search.focus(); });
-    elements.sort.addEventListener("change", () => { state.sort = elements.sort.value; render(); });
+    elements.sort.addEventListener("change", () => {
+      state.sort = normalizeSort(elements.sort.value);
+      elements.sort.value = state.sort;
+      try { localStorage.setItem("tm-sort", state.sort); } catch {}
+      render();
+    });
     elements.reset.addEventListener("click", resetFilters);
     elements.emptyReset.addEventListener("click", resetFilters);
     elements.mobileFilters.addEventListener("click", () => {

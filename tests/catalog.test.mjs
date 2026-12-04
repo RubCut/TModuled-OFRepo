@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { safeUrl, validateCatalog, visibleModules } from "../site/catalog-model.mjs";
+import { DEFAULT_SORT, normalizeSort, safeUrl, validateCatalog, visibleModules } from "../site/catalog-model.mjs";
 
 const module = { id: "example.module", name: "Баннер", summary: "Профиль", author: { name: "Автор" },
   status: "listed", type: "Интерфейс", tags: ["баннер"], compatibility: { android: ["Android 12"] },
@@ -40,6 +40,42 @@ test("updated sort uses actual timestamps, not timezone string order", () => {
   const input = [older, newer];
   assert.deepEqual(visibleModules(input, { ...options, sort: "updated" }), [newer, older]);
   assert.deepEqual(input, [older, newer]);
+});
+
+test("all sort modes produce deterministic natural ordering without mutating the catalog", () => {
+  const records = [
+    { ...module, id: "ten", name: "Модуль 10", updatedAt: "2026-12-02T00:00:00Z", author: { name: "Яна" }, type: "Регион" },
+    { ...module, id: "two", name: "Модуль 2", updatedAt: "2026-12-01T00:00:00Z", author: { name: "Алекс" } },
+    { ...module, id: "alpha", name: "Альфа", updatedAt: "2026-12-03T00:00:00Z", author: { name: "Яна" } },
+    { ...module, id: "unknown", name: "Без даты", updatedAt: "invalid", author: undefined, type: undefined }
+  ];
+  const before = structuredClone(records);
+  for (const [sort, expected] of Object.entries({
+    updated: ["alpha", "ten", "two", "unknown"],
+    oldest: ["two", "ten", "alpha", "unknown"],
+    name: ["alpha", "unknown", "two", "ten"],
+    "name-desc": ["ten", "two", "unknown", "alpha"],
+    author: ["two", "alpha", "ten", "unknown"],
+    type: ["alpha", "two", "ten", "unknown"]
+  })) assert.deepEqual(visibleModules(records, { ...options, sort }).map(m => m.id), expected, sort);
+  assert.deepEqual(records, before);
+  assert.deepEqual(visibleModules(records, { ...options, query: "Модуль", sort: "name" }).map(m => m.id), ["two", "ten"]);
+});
+
+test("unknown dates stay last in both directions; equal names and dates have stable ID tiebreaks", () => {
+  const unknown = { ...module, id: "unknown", updatedAt: "bad" };
+  const older = { ...module, id: "z", updatedAt: "1969-12-31T00:00:00Z" };
+  const tie = { ...older, id: "a" };
+  const newer = { ...module, id: "newer", updatedAt: "1970-01-01T00:00:00Z" };
+  assert.deepEqual(visibleModules([unknown, older, newer, tie], { ...options, sort: "oldest" }).map(m => m.id), ["a", "z", "newer", "unknown"]);
+  assert.deepEqual(visibleModules([unknown, older, newer, tie], { ...options, sort: "updated" }).map(m => m.id), ["newer", "a", "z", "unknown"]);
+  for (const sort of ["name", "name-desc"]) assert.deepEqual(visibleModules([older, tie], { ...options, sort }).map(m => m.id), ["a", "z"]);
+});
+
+test("missing or invalid saved sorting falls back to newest updates", () => {
+  assert.equal(DEFAULT_SORT, "updated");
+  for (const value of [null, undefined, "", "bogus", "__proto__"]) assert.equal(normalizeSort(value), DEFAULT_SORT);
+  for (const value of ["updated", "oldest", "name", "name-desc", "author", "type"]) assert.equal(normalizeSort(value), value);
 });
 
 test("links only accept credential-free HTTPS", () => {

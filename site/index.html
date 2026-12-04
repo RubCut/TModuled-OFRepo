@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="ru" data-theme="light">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#6750a4">
+  <meta name="theme-color" content="#141218">
   <meta name="description" content="Официальный репозиторий модулей проекта TikTok Moduled: ZIP-пакеты, исходники и SHA-256.">
   <title>TikTok Moduled — официальный репозиторий модулей</title>
   <link rel="icon" type="image/svg+xml" href="app-logo.svg">
+  <link rel="preload" href="assets/google-sans.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="styles.css">
-  <script>(function(){try{var t=localStorage.getItem('tm-theme');if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#1d1b20':'#fef7ff'}catch(e){}})()</script>
+  <script>(function(){try{var t=localStorage.getItem('tm-theme')==='light'?'light':'dark';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='dark'?'#141218':'#fef7ff'}catch(e){}})()</script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">Перейти к каталогу</a>
@@ -38,7 +39,7 @@
     <div class="container topbar-inner">
       <a class="brand" href="#hero" aria-label="TikTok Moduled — на главную">
         <img class="brand-mark" src="app-logo.svg" width="40" height="40" alt="">
-        <span class="brand-text"><strong>TikTok</strong> Moduled</span>
+        <span class="brand-text"><strong>TModules</strong><small>ОФИЦИАЛЬНЫЙ КАТАЛОГ</small></span>
       </a>
       <button class="nav-toggle icon-btn" id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Открыть меню">
         <svg class="icon"><use href="#i-menu"></use></svg>
@@ -64,34 +65,16 @@
       <div class="container hero-grid">
         <div class="hero-copy reveal">
           <p class="section-kicker"><span class="pulse-dot"></span> Официальный репозиторий проекта</p>
-          <h1>Модули для TikTok — <em>в одном магазине.</em></h1>
-          <p class="hero-lead">Модули проекта TikTok Moduled в открытом каталоге. Наш патчер предназначен только для TikTok — другие приложения не поддерживаются. Описание, исходники, ZIP-пакет и его SHA-256 — всё рядом, без регистрации.</p>
+          <h1>Модули для TikTok.<br><em>Твой набор возможностей.</em></h1>
+          <p class="hero-lead">Добавь то, чего не хватало. Описание, исходники, ZIP-пакет и SHA-256 — в одном месте, без регистрации.</p>
           <div class="hero-actions">
             <a class="btn btn-filled" href="#catalog">Смотреть каталог <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-            <a class="btn btn-outlined" href="#process">Как это работает</a>
+            <a class="btn btn-outlined" href="https://github.com/RubCut/TIkTok-Moduled/releases/latest">Скачать TModules <svg class="icon" aria-hidden="true"><use href="#i-external"></use></svg></a>
           </div>
           <p class="hero-note">
             <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
-            <span>Официальный репозиторий Moduled, а не TikTok. Проверка формата пакета не заменяет аудит кода и проверку совместимости.</span>
+            <span>Наш патчер предназначен только для TikTok — другие приложения не поддерживаются. Репозиторий не связан с TikTok.</span>
           </p>
-        </div>
-        <div class="hero-visual reveal" aria-hidden="true">
-          <div class="orb orb-1"></div>
-          <div class="orb orb-2"></div>
-          <div class="preview-card preview-card-back"></div>
-          <div class="preview-card preview-card-main">
-            <div class="preview-top">
-              <div class="preview-icon"></div>
-              <span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span>
-            </div>
-            <div class="preview-title">Пример модуля</div>
-            <div class="preview-line"></div>
-            <div class="preview-line short"></div>
-            <div class="preview-tags"><span>ZIP + SHA-256</span><span>GitHub</span></div>
-            <div class="preview-bar"></div>
-          </div>
-          <div class="float-chip chip-top"><svg class="icon"><use href="#i-database"></use></svg> JSON-first</div>
-          <div class="float-chip chip-bottom"><svg class="icon"><use href="#i-shield"></use></svg> Открытые исходники</div>
         </div>
       </div>
     </section>
@@ -146,10 +129,14 @@
           </div>
           <label class="sort-control">
             <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
-            <span class="sr-only">Сортировка</span>
+            <span class="sort-label">Сортировка</span>
             <select id="sort-modules">
-              <option value="name">По названию</option>
-              <option value="updated">По дате</option>
+              <option value="updated">Сначала обновлённые</option>
+              <option value="oldest">Сначала старые</option>
+              <option value="name">Название: А → Я</option>
+              <option value="name-desc">Название: Я → А</option>
+              <option value="author">По автору</option>
+              <option value="type">По категории</option>
             </select>
           </label>
         </div>
@@ -255,7 +242,7 @@
           </article>
           <article class="safety-item">
             <div class="safety-item-icon"><svg class="icon"><use href="#i-info"></use></svg></div>
-            <div><h3>Источник виден</h3><p>Карточка ведёт в авторский репозиторий и показывает прямую ссылку на архив. Ссылка сама по себе не доказывает доверие.</p></div>
+            <div><h3>Источник виден</h3><p>Для каждого модуля указаны авторский репозиторий и прямая ссылка на архив. Ссылка сама по себе не доказывает доверие.</p></div>
           </article>
           <article class="safety-item">
             <div class="safety-item-icon"><svg class="icon"><use href="#i-check"></use></svg></div>
@@ -269,7 +256,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand-col">
-        <a class="brand" href="#hero"><img class="brand-mark" src="app-logo.svg" width="40" height="40" alt=""><span class="brand-text"><strong>TikTok</strong> Moduled</span></a>
+        <a class="brand" href="#hero"><img class="brand-mark" src="app-logo.svg" width="40" height="40" alt=""><span class="brand-text"><strong>TModules</strong><small>ОФИЦИАЛЬНЫЙ КАТАЛОГ</small></span></a>
         <p>Официальный каталог проекта Moduled. Не связан с TikTok и не одобрен им.</p>
       </div>
       <nav class="footer-nav" aria-label="Навигация в подвале">
@@ -281,7 +268,9 @@
       </nav>
       <div class="footer-meta">
         <p>Без трекеров · GitHub Pages</p>
-        <p><a href="catalog.json" target="_blank" rel="noopener">catalog.json</a> · <a href="https://github.com/RubCut/TModuled-OFRepo">GitHub</a></p>
+        <p><a href="https://github.com/RubCut/TModuled-OFRepo">Каталог на GitHub <span aria-hidden="true">↗</span></a></p>
+        <p><a href="https://github.com/RubCut/TIkTok-Moduled">TModules на GitHub <span aria-hidden="true">↗</span></a></p>
+        <p><a href="catalog.json" target="_blank" rel="noopener">catalog.json <span aria-hidden="true">↗</span></a></p>
       </div>
     </div>
   </footer>

@@ -25,6 +25,12 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
         downloadUrl: "https://example.com/b.zip", manifestUrl: "https://example.com/b.json" }
     ]
   };
+  const sortingFixture = { ...fixture, modules: [
+    { ...fixture.modules[0], id: "ten", name: "Модуль 10", updatedAt: "2026-12-02T00:00:00Z", author: { name: "Яна" }, type: "Регион" },
+    { ...fixture.modules[0], id: "two", name: "Модуль 2", updatedAt: "2026-12-01T00:00:00Z", author: { name: "Алекс" } },
+    { ...fixture.modules[0], id: "alpha", name: "Альфа", updatedAt: "2026-12-03T00:00:00Z", author: { name: "Яна" } },
+    { ...fixture.modules[0], id: "unknown", name: "Без даты", updatedAt: "invalid", author: undefined, type: undefined }
+  ] };
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -32,14 +38,14 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
         const mode = new URL(req.headers.referer || "http://localhost").searchParams.get("mode");
         res.setHeader("Content-Type", "application/json");
         if (mode === "error") { res.writeHead(503); res.end("{}"); return; }
-        res.end(JSON.stringify(mode === "empty" ? { ...fixture, modules: [] } : mode === "malformed" ? { modules: {} } : fixture));
+        res.end(JSON.stringify(mode === "empty" ? { ...fixture, modules: [] } : mode === "malformed" ? { modules: {} } : mode === "sorting" ? sortingFixture : fixture));
         return;
       }
       const name = url.pathname.replace(/^\/store\//, "") || "index.html";
-      if (!["index.html", "styles.css", "app.js", "catalog-model.mjs", "author-guide.html", "app-logo.svg"].includes(name)) {
+      if (!["index.html", "styles.css", "app.js", "catalog-model.mjs", "author-guide.html", "app-logo.svg", "assets/google-sans.woff"].includes(name)) {
         res.writeHead(404); res.end(); return;
       }
-      const mime = name.endsWith("svg") ? "image/svg+xml" : name.endsWith("css") ? "text/css" : /\.(m?js)$/.test(name) ? "text/javascript" : "text/html";
+      const mime = name.endsWith("woff") ? "font/woff" : name.endsWith("svg") ? "image/svg+xml" : name.endsWith("css") ? "text/css" : /\.(m?js)$/.test(name) ? "text/javascript" : "text/html";
       res.setHeader("Content-Type", mime);
       res.end(await readFile(new URL(`../site/${name}`, import.meta.url)));
     } catch { res.writeHead(500); res.end(); }
@@ -49,7 +55,7 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
   const base = `http://127.0.0.1:${server.address().port}/store/`;
   const profile = await mkdtemp(fileURLToPath(new URL("../.browser-test-", import.meta.url)));
-  const browser = spawn(browserBin, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  const browser = spawn(browserBin, [...(process.env.BROWSER_HEADED === "1" ? [] : ["--headless=new"]), "--no-sandbox", "--disable-dev-shm-usage",
     "--disable-background-networking", "--no-first-run", "--no-default-browser-check",
     "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   let closeBrowser;
@@ -97,6 +103,8 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   await send("Page.enable", {}, sessionId);
+  await send("Page.bringToFront", {}, sessionId);
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true }, sessionId);
   const loaded = () => new Promise((resolve, reject) => {
     const timer = setTimeout(() => { ws.removeEventListener("message", listener); reject(new Error("Page load timeout")); }, 10000);
     const listener = (event) => {
@@ -126,6 +134,10 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
     })`);
   };
   const check = async (expression) => assert.equal(await evaluate(expression), true, expression);
+  const pressEscape = async () => {
+    for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }, sessionId);
+    await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+  };
   const checkLogo = async () => {
     await check(`document.querySelectorAll('img.brand-mark').length > 0 && [...document.querySelectorAll('img.brand-mark')].every(img => img.complete && img.naturalWidth > 0 && img.getAttribute('src') === 'app-logo.svg')`);
     await check(`document.querySelector('link[rel="icon"]').getAttribute('href') === 'app-logo.svg'`);
@@ -160,7 +172,7 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   await evaluate(`document.querySelector('#type-filters input').click()`);
   await check(`document.querySelectorAll('.module-card').length === 1`);
   await evaluate(`for(let i=0;i<3;i++) document.querySelector('#reset-filters').click()`);
-  await check(`document.querySelectorAll('#type-filters input').length === 2 && !document.querySelector('input[value="archived"]').checked && document.querySelector('#sort-modules').value === 'name' && document.querySelectorAll('.module-card').length === 1`);
+  await check(`document.querySelectorAll('#type-filters input').length === 2 && !document.querySelector('input[value="archived"]').checked && document.querySelector('#sort-modules').value === 'updated' && document.querySelectorAll('.module-card').length === 1`);
   await evaluate(`document.querySelector('#theme-toggle').click()`);
   const theme = await evaluate(`document.documentElement.dataset.theme`);
   await navigate("populated", 390);
@@ -171,7 +183,7 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   await screenshot("mobile-catalog");
   await evaluate(`document.querySelector('#mobile-filters').click()`);
   await check(`document.querySelector('#filters-panel').classList.contains('open') && document.activeElement.id === 'filters-close'`);
-  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" }, sessionId);
+  await pressEscape();
   await check(`!document.querySelector('#filters-panel').classList.contains('open') && !document.body.classList.contains('nav-open')`);
   await navigate("populated", 900);
   await check(`document.documentElement.scrollWidth <= innerWidth`);
@@ -179,12 +191,32 @@ test("real browser: empty, populated, filters, failures, mobile and links", {
   await check(`!document.querySelector('#filters-panel').classList.contains('open') && !document.body.classList.contains('nav-open')`);
   await evaluate(`document.querySelector('#nav-toggle').click()`);
   await check(`document.querySelector('#main-nav').classList.contains('open')`);
-  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" }, sessionId);
+  await pressEscape();
   await check(`!document.querySelector('#main-nav').classList.contains('open')`);
   for (const mode of ["error", "malformed"]) {
     await navigate(mode);
     await check(`!document.querySelector('#load-error').hidden && document.querySelector('#empty-state').hidden && document.querySelector('#module-grid').getAttribute('aria-busy') === 'false'`);
   }
+  await navigate("sorting");
+  await check(`document.querySelector('#sort-modules').options.length === 6 && document.querySelector('#sort-modules').value === 'updated'`);
+  for (const [sort, expected] of Object.entries({
+    updated: ["alpha", "ten", "two", "unknown"], oldest: ["two", "ten", "alpha", "unknown"],
+    name: ["alpha", "unknown", "two", "ten"], "name-desc": ["ten", "two", "unknown", "alpha"],
+    author: ["two", "alpha", "ten", "unknown"], type: ["alpha", "two", "ten", "unknown"]
+  })) {
+    await evaluate(`document.querySelector('#sort-modules').value=${JSON.stringify(sort)}; document.querySelector('#sort-modules').dispatchEvent(new Event('change'))`);
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('.module-id')].map(el=>el.textContent)`), expected);
+    await navigate("sorting");
+    await check(`document.querySelector('#sort-modules').value === ${JSON.stringify(sort)}`);
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('.module-id')].map(el=>el.textContent)`), expected);
+  }
+  await evaluate(`document.querySelector('#sort-modules').value='oldest'; document.querySelector('#sort-modules').dispatchEvent(new Event('change'));document.querySelector('#module-search').value='Модуль'; document.querySelector('#module-search').dispatchEvent(new Event('input'))`);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.module-id')].map(el=>el.textContent)`), ["two", "ten"]);
+  await evaluate(`document.querySelector('#reset-filters').click()`);
+  await check(`document.querySelector('#sort-modules').value === 'oldest'`);
+  await evaluate(`localStorage.setItem('tm-sort','invalid')`);
+  await navigate("sorting");
+  await check(`document.querySelector('#sort-modules').value === 'updated'`);
   const guideLoaded = loaded();
   await send("Page.navigate", { url: `${base}author-guide.html` }, sessionId);
   await guideLoaded;

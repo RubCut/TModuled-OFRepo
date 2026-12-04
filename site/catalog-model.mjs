@@ -25,6 +25,34 @@ export function validateCatalog(data) {
   return data;
 }
 
+export const DEFAULT_SORT = "updated";
+const sortModes = new Set(["updated", "oldest", "name", "name-desc", "author", "type"]);
+const collator = new Intl.Collator("ru-RU", { numeric: true, sensitivity: "base" });
+
+export function normalizeSort(value) {
+  return sortModes.has(value) ? value : DEFAULT_SORT;
+}
+
+const compareName = (a, b) => collator.compare(a.name, b.name) || collator.compare(a.id, b.id);
+const groupText = value => typeof value === "string" ? value.trim() : "";
+
+function compareModules(a, b, sort) {
+  if (sort === "name") return compareName(a, b);
+  if (sort === "name-desc") return collator.compare(b.name, a.name) || collator.compare(a.id, b.id);
+  if (sort === "author" || sort === "type") {
+    const av = groupText(sort === "author" ? a.author?.name : a.type);
+    const bv = groupText(sort === "author" ? b.author?.name : b.type);
+    if (!av || !bv) return av ? -1 : bv ? 1 : compareName(a, b);
+    return collator.compare(av, bv) || compareName(a, b);
+  }
+  const ad = Date.parse(a.updatedAt), bd = Date.parse(b.updatedAt);
+  // Unknown dates stay last in either direction, including before the Unix epoch.
+  if (!Number.isFinite(ad) || !Number.isFinite(bd)) {
+    return Number.isFinite(ad) ? -1 : Number.isFinite(bd) ? 1 : compareName(a, b);
+  }
+  return (sort === "oldest" ? ad - bd : bd - ad) || compareName(a, b);
+}
+
 export function visibleModules(modules, { query, selectedStatuses, selectedTypes, sort }) {
   const q = query.trim().toLocaleLowerCase("ru-RU");
   return modules.filter((module) => {
@@ -33,7 +61,5 @@ export function visibleModules(modules, { query, selectedStatuses, selectedTypes
       ...(module.compatibility?.android || [])].filter(Boolean).join(" ").toLocaleLowerCase("ru-RU");
     return selectedStatuses.has(module.status) && (!selectedTypes.size || selectedTypes.has(module.type || "Без типа"))
       && (!q || searchable.includes(q));
-  }).sort((a, b) => sort === "updated"
-    ? (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)
-    : a.name.localeCompare(b.name, "ru-RU"));
+  }).sort((a, b) => compareModules(a, b, normalizeSort(sort)));
 }
