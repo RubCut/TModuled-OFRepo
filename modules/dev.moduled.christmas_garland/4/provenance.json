@@ -1,0 +1,27 @@
+{
+  "moduleId": "dev.moduled.christmas_garland",
+  "version": "1.0.3",
+  "versionCode": 4,
+  "archiveSha256": "10346f8cc0024dcb4f1e5695f79d941b76075faa769cf50c274ab6a6fe572ac7",
+  "sourceSnapshot": "feed-modules-2026-12-06",
+  "sourceInventorySha256": "7b7768073fac73322e03dbf161c9a98464eee7f8762b51f1e1a9e76037044f30",
+  "license": "AGPL-3.0-only",
+  "checks": {
+    "standaloneJvmTests": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "staticHostApks": [
+      "47.9.3",
+      "48.0.4",
+      "48.1.2",
+      "48.1.3"
+    ],
+    "managerArchiveManifestDexConfigValidators": "PASS",
+    "allArchiveEntriesMatchStandaloneRebuild": true,
+    "changes": "English strings and version metadata only; preserves behavior from 1.0.2",
+    "device": "No new device acceptance run for this English-only update. Static/JVM checks do not establish successful ART hooks in a live TikTok feed."
+  }
+}

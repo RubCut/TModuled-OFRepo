@@ -1,0 +1,4 @@
+# Christmas lights at the top of the For You feed only (homepage_hot).
+# Layers: video/photo -> garland -> TikTok controls. Touches pass through.
+# Restart TikTok to apply changes.
+enabled=true

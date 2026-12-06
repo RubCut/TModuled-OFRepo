@@ -1,0 +1,4 @@
+# Show TikTok's native publication date next to the author in recommendations.
+enabled=true
+# Optional in-app diagnostic report. Does not change the native date appearance.
+diagnostics=false

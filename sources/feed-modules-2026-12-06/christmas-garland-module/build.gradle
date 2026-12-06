@@ -1,0 +1,21 @@
+apply from: rootProject.file('gradle/module-package.gradle')
+
+dependencies {
+    testImplementation project(':patcher')
+    testImplementation 'org.smali:dexlib2:2.5.2'
+    testImplementation 'com.google.guava:guava:33.3.1-android'
+}
+
+tasks.register('verifyHostApks', JavaExec) {
+    group = 'verification'
+    description = 'Checks the recommendation cell and player layers in real TikTok APKs.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.moduled.garland.GarlandHostApkVerification'
+    doFirst {
+        if (!project.hasProperty('garlandHostApks')) {
+            throw new GradleException('Pass -PgarlandHostApks=/path/a.apk,/path/b.apk')
+        }
+        setArgs(project.property('garlandHostApks').toString().split(',').toList())
+    }
+}

@@ -1,0 +1,22 @@
+{
+  "authorName": "TModuled contributors",
+  "authorUrl": "https://github.com/RubCut",
+  "sourceUrl": "https://github.com/RubCut/TModuled-OFRepo/tree/main/sources/feed-modules-2026-12-06",
+  "updatedAt": "2026-12-06T00:57:25.458794Z",
+  "compatibility": {
+    "versions": [
+      "47.9.3",
+      "48.0.4",
+      "48.1.2",
+      "48.1.3"
+    ]
+  },
+  "summary": "Adds Christmas lights above videos and photo posts and below TikTok's controls in the For You feed. Taps and swipes pass through. English metadata and configuration comments; behavior is preserved from 1.0.2. Static checks cover the four listed TikTok versions; this is not a device compatibility guarantee.",
+  "type": "Interface",
+  "tags": [
+    "Christmas",
+    "lights",
+    "For You"
+  ],
+  "archive": "4/module.zip"
+}

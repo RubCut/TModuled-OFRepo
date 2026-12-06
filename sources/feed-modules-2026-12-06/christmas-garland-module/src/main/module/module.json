@@ -1,0 +1,10 @@
+{
+  "id": "dev.moduled.christmas_garland",
+  "name": "Christmas garland",
+  "description": "Adds a string of Christmas lights to the top of the For You feed, above videos and photo posts and below TikTok's controls.",
+  "version": "1.0.3",
+  "versionCode": 4,
+  "apiVersion": 1,
+  "entrypoint": "dev.moduled.garland.ChristmasGarlandModule",
+  "targetPackages": ["com.zhiliaoapp.musically"]
+}

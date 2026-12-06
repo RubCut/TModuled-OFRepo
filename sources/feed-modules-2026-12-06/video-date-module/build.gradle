@@ -1,0 +1,22 @@
+apply from: rootProject.file('gradle/module-package.gradle')
+
+sourceSets.main.java.srcDir rootProject.file('module-support/src/main/java')
+
+dependencies {
+    testImplementation 'org.smali:dexlib2:2.5.2'
+    testImplementation 'com.google.guava:guava:33.3.1-android'
+}
+
+tasks.register('verifyHostApks', JavaExec) {
+    group = 'verification'
+    description = 'Verifies native author/date target discovery against local TikTok APKs.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.moduled.videodate.NativeDateHostApkVerification'
+    doFirst {
+        if (!project.hasProperty('videoDateHostApks')) {
+            throw new GradleException('Pass -PvideoDateHostApks=/path/a.apk,/path/b.apk')
+        }
+        setArgs(project.property('videoDateHostApks').toString().split(',').toList())
+    }
+}

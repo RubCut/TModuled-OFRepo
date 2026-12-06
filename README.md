@@ -133,6 +133,11 @@ core-валидаторы, тесты и Gradle wrapper. Ссылка «Исхо
 модулей и [`docs/standard-modules-verification.md`](docs/standard-modules-verification.md).
 Успешная сборка и JVM-тесты не заменяют проверку на устройстве.
 
+Video publication date 1.1.4 and Christmas garland 1.0.3 are available in English.
+Their [source snapshot](sources/feed-modules-2026-12-06) and
+[verification record](docs/feed-modules-verification.md) include build instructions,
+package hashes and the distinction between static checks and device confirmation.
+
 Для подготовки будущего снимка есть `scripts/snapshot_standard_sources.py`;
 после сборки выбранные ZIP импортируются `scripts/import_standard_modules.py`.
 Оба скрипта не публикуют файлы и не обращаются к устройству. `npm run refresh` вручную

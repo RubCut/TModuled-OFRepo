@@ -1,0 +1,10 @@
+{
+  "id": "dev.moduled.video_date",
+  "name": "Video publication date",
+  "description": "Shows TikTok's native publication date next to the creator's name in the For You feed. Activates at startup without waiting for an APK scan.",
+  "version": "1.1.4",
+  "versionCode": 6,
+  "apiVersion": 1,
+  "entrypoint": "dev.moduled.videodate.VideoDateModule",
+  "targetPackages": ["com.zhiliaoapp.musically"]
+}

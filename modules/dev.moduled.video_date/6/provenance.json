@@ -1,0 +1,28 @@
+{
+  "moduleId": "dev.moduled.video_date",
+  "version": "1.1.4",
+  "versionCode": 6,
+  "archiveSha256": "b32790e936ad28d13332eb02e38beb0b75d82ed89c56a15f5a87ac2fd2101596",
+  "sourceSnapshot": "feed-modules-2026-12-06",
+  "sourceInventorySha256": "7b7768073fac73322e03dbf161c9a98464eee7f8762b51f1e1a9e76037044f30",
+  "license": "AGPL-3.0-only",
+  "checks": {
+    "standaloneJvmTests": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "staticHostApks": [
+      "47.9.3",
+      "48.0.4",
+      "48.1.2",
+      "48.1.3"
+    ],
+    "managerArchiveManifestDexConfigValidators": "PASS",
+    "allArchiveEntriesMatchStandaloneRebuild": true,
+    "changes": "English strings and version metadata only; preserves behavior from 1.1.3",
+    "device": "Requesting user confirmed 1.1.3 working on TikTok 48.1.3. This 1.1.4 English-only update was not separately tested on the phone.",
+    "standaloneArtProbe113": "Inconclusive: ARM64 Android 16 app_process probe timed out after 150 seconds without output (exit 124); not PASS."
+  }
+}
