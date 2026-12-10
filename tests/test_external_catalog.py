@@ -79,6 +79,12 @@ class ExternalCatalogTest(unittest.TestCase):
         self.assertEqual(self.item["descriptor"]["downloadUrl"], module["downloadUrl"])
         self.assertEqual(1, result["modules"])
 
+    def test_refresh_never_publishes_version_compatibility(self):
+        self.item["descriptor"]["compatibility"] = {"versions": ["48.0.4"], "android": ["15+"]}
+        self.run_refresh()
+        module = json.loads((self.root / "dist/data/catalog.json").read_text())["modules"][0]
+        self.assertNotIn("compatibility", module)
+
     def test_refresh_accepts_newer_release_and_keeps_same_version_timestamp(self):
         descriptor = self.item["descriptor"]
         old = {"versionCode": 1, "archiveSha256": "a" * 64,

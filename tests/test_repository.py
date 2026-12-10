@@ -138,7 +138,8 @@ class RepositoryTest(unittest.TestCase):
                 inspect_archive(self.archive(dex=value))
 
     def test_invalid_import_metadata_leaves_no_module(self):
-        for change in ({"updatedAt": "invalid"}, {"unknown": True}, {"tags": "bad"}):
+        for change in ({"updatedAt": "invalid"}, {"unknown": True}, {"tags": "bad"},
+                       {"compatibility": {"versions": ["48.0.4"]}}):
             with self.subTest(change=change), self.assertRaises(ValidationError):
                 import_module(self.root, self.archive(), {**LISTING, **change})
         self.assertFalse((self.root / "modules/dev.example.banner").exists())
@@ -165,6 +166,15 @@ class RepositoryTest(unittest.TestCase):
         listing.write_bytes(json_bytes({**value, "schemaVersion": 20}))
         with self.assertRaises(ValidationError):
             collect(self.root)
+
+    def test_rejects_version_compatibility_binding(self):
+        self.add_module()
+        listing = self.root / "modules/dev.example.banner/listing.json"
+        value = json.loads(listing.read_text())
+        listing.write_bytes(json_bytes({**value, "compatibility": {"versions": ["48.0.4"]}}))
+        with self.assertRaises(ValidationError) as caught:
+            collect(self.root)
+        self.assertIn("must not be bound", str(caught.exception))
 
     def test_rejects_symlinks_and_escaping_archive_paths(self):
         source = self.archive()

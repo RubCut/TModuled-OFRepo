@@ -51,12 +51,10 @@ def main():
     parser.add_argument("--author-url")
     parser.add_argument("--source-url", required=True, help="Public HTTPS source code URL")
     parser.add_argument("--tag", action="append", default=[])
-    parser.add_argument("--tested-version", action="append", default=[])
     args = parser.parse_args()
     listing = {"summary": args.summary, "type": args.type, "authorName": args.author,
                "sourceUrl": args.source_url, "tags": args.tag,
-               "updatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-               "compatibility": {"versions": args.tested_version}}
+               "updatedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
     if args.author_url:
         listing["authorUrl"] = args.author_url
     mid, digest = import_module(Path(__file__).resolve().parent.parent, args.archive, listing)

@@ -19,7 +19,7 @@ MAX_CATALOG = 2 * 1024 * 1024
 MANIFEST_FIELDS = {"id", "name", "description", "version", "versionCode", "apiVersion",
                    "entrypoint", "targetPackages"}
 LISTING_FIELDS = {"archive", "summary", "type", "tags", "authorName", "authorUrl", "sourceUrl",
-                  "updatedAt", "compatibility", "iconUrl", "screenshots"}
+                  "updatedAt", "iconUrl", "screenshots"}
 
 
 class ValidationError(ValueError):
@@ -231,7 +231,10 @@ def config_for(root):
 
 
 def validate_listing(listing):
-    require(isinstance(listing, dict) and not set(listing) - LISTING_FIELDS, "Unknown listing fields")
+    require(isinstance(listing, dict), "Unknown listing fields")
+    require("compatibility" not in listing,
+            "compatibility is not supported: modules must not be bound to TikTok or Android versions")
+    require(not set(listing) - LISTING_FIELDS, "Unknown listing fields")
     require({"archive", "summary", "type", "tags", "authorName", "sourceUrl", "updatedAt"} <= set(listing),
             "Missing listing fields")
     text(listing["archive"], "archive", 512)
@@ -250,11 +253,6 @@ def validate_listing(listing):
     if "screenshots" in listing:
         for url in string_list(listing["screenshots"], "screenshots", 8):
             https_url(url)
-    compatibility = listing.get("compatibility", {})
-    require(isinstance(compatibility, dict) and not set(compatibility) - {"android", "versions"},
-            "Unsupported compatibility fields")
-    for field, values in compatibility.items():
-        string_list(values, f"compatibility.{field}", 64)
     return listing
 
 
@@ -307,7 +305,7 @@ def collect(root):
                         "author": {"name": listing["authorName"], **({"url": listing["authorUrl"]}
                                    if "authorUrl" in listing else {})},
                         "repository": listing["sourceUrl"], "updatedAt": listing["updatedAt"],
-                        "compatibility": listing.get("compatibility", {}), "status": "listed"})
+                        "status": "listed"})
         artifacts.append((descriptor_path, descriptor, download_path, archive, digest))
         # Keep historical content-addressed URLs alive across updates.
         for version_dir in sorted(path.parent.iterdir()):

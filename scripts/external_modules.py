@@ -18,6 +18,8 @@ RAW_HOSTS = {"raw.githubusercontent.com"}
 ASSET_HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com",
                "github-releases.githubusercontent.com"}
 DESCRIPTOR_DISPLAY = {"summary", "type", "tags", "license", "testingAndLimitations"}
+# "compatibility" stays optional so legacy descriptors keep refreshing, but it is never
+# published: the catalog must not bind modules to specific TikTok or Android versions.
 DESCRIPTOR_OPTIONAL = DESCRIPTOR_DISPLAY | {"iconUrl", "screenshots", "authorName", "authorUrl", "sourceUrl",
                        "authorKeyFingerprint", "signature", "compatibility", "changelog"}
 DESCRIPTOR_REQUIRED = MANIFEST_FIELDS | DESCRIPTOR_DISPLAY | {"downloadUrl", "archiveSha256", "authorName", "sourceUrl"}
