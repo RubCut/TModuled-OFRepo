@@ -75,7 +75,6 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
                 prior.get("repository") != descriptor.get("sourceUrl", ""),
                 previous_author.get("name") != descriptor.get("authorName", source["submittedBy"]),
                 previous_author.get("url") != descriptor.get("authorUrl"),
-                prior.get("compatibility", {}) != descriptor.get("compatibility", {}),
                 prior.get("iconUrl") != descriptor.get("iconUrl"),
                 prior.get("screenshots") != descriptor.get("screenshots"),
             ))
@@ -102,7 +101,6 @@ def refresh(root, *, source_fetcher=fetch_source, previous=None):
             "author": author,
             "repository": descriptor.get("sourceUrl", ""),
             "updatedAt": updated_at,
-            "compatibility": descriptor.get("compatibility", {}),
             "status": "listed",
             "license": descriptor["license"],
             "testingAndLimitations": descriptor["testingAndLimitations"],

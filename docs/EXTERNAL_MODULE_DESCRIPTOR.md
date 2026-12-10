@@ -31,10 +31,6 @@ download URL and update `archiveSha256` whenever its bytes change.
   "authorName": "Example author",
   "authorUrl": "https://github.com/author",
   "sourceUrl": "https://github.com/author/repository/tree/v1.0.0",
-  "compatibility": {
-    "versions": ["48.0.4"],
-    "android": ["15+"]
-  },
   "changelog": "Initial release",
   "iconUrl": "https://example.org/icon.png",
   "screenshots": ["https://example.org/screenshot.png"]
@@ -44,9 +40,13 @@ download URL and update `archiveSha256` whenever its bytes change.
 Required fields are the eight fields of the archive's own `module.json`, plus
 `downloadUrl`, `archiveSha256`, `summary`, `type`, `tags`, `license`,
 `testingAndLimitations`, `authorName` and `sourceUrl`. Optional fields are
-`authorUrl`, `iconUrl`, `screenshots`, `compatibility` and `changelog`. Remove
+`authorUrl`, `iconUrl`, `screenshots` and `changelog`. Remove
 optional fields you do not use. Replace the hash placeholder with the lowercase
 output of `sha256sum module.zip`.
+
+A legacy `compatibility` object is still accepted in existing descriptors so
+their refresh keeps working, but it is never published: the catalog does not
+bind modules to specific TikTok or Android versions.
 
 `type` must resolve to an existing category in `site/module-categories.json`:
 `Интерфейс`, `Лента и поиск`, `Загрузки`, `Регион` or `Публикации`.
