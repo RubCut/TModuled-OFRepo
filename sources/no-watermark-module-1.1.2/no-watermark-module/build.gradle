@@ -1,0 +1,45 @@
+apply from: rootProject.file('gradle/module-package.gradle')
+
+sourceSets.main.java.srcDir rootProject.file('module-support/src/main/java')
+
+dependencies {
+    testImplementation project(':core')
+    testImplementation 'org.smali:dexlib2:2.5.2'
+    testImplementation 'com.google.guava:guava:33.3.1-android'
+}
+
+tasks.register('dexDiscoveryFixtures', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = files(rootProject.resolveD8Jar())
+    mainClass = 'com.android.tools.r8.D8'
+    inputs.files(sourceSets.test.output.classesDirs)
+    def output = layout.buildDirectory.dir('discovery-fixtures')
+    outputs.dir(output)
+    doFirst {
+        output.get().asFile.mkdirs()
+        def classes = sourceSets.test.output.classesDirs.asFileTree.matching {
+            include '**/DiscoveryFixture*.class'
+        }.files
+        args = ['--min-api', '28', '--output', output.get().asFile.absolutePath] + classes.collect { it.absolutePath }
+    }
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('packageModule'), tasks.named('dexDiscoveryFixtures')
+    systemProperty 'download.modulePackage', tasks.named('packageModule').get().archiveFile.get().asFile.absolutePath
+    systemProperty 'download.discoveryFixtures', layout.buildDirectory.file('discovery-fixtures/classes.dex').get().asFile.absolutePath
+}
+
+tasks.register('verifyHostApk', JavaExec) {
+    group = 'verification'
+    description = 'Verifies the video download adapter against a local TikTok APK.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.moduled.download.HostApkVerification'
+    doFirst {
+        if (!project.hasProperty('downloadHostApk')) {
+            throw new GradleException('Pass -PdownloadHostApk=/absolute/path/to/tiktok.apk')
+        }
+        args = [project.property('downloadHostApk').toString()]
+    }
+}

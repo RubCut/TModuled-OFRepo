@@ -133,6 +133,11 @@ core-валидаторы, тесты и Gradle wrapper. Ссылка «Исхо
 модулей и [`docs/standard-modules-verification.md`](docs/standard-modules-verification.md).
 Успешная сборка и JVM-тесты не заменяют проверку на устройстве.
 
+Video downloads without watermark 1.1.2 fixes the H.264 fallback and has no
+TikTok version-number restrictions. The requesting user confirmed it working on
+TikTok 48.1.4. See the [source snapshot](sources/no-watermark-module-1.1.2) and
+[publication checks](docs/no-watermark-verification.md).
+
 Video publication date 1.1.4 and Christmas garland 1.0.3 are available in English.
 Their [source snapshot](sources/feed-modules-2026-12-06) and
 [verification record](docs/feed-modules-verification.md) include build instructions,

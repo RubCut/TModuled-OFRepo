@@ -1,0 +1,25 @@
+{
+  "moduleId": "dev.moduled.no_watermark",
+  "version": "1.1.2",
+  "versionCode": 4,
+  "archiveSha256": "33d1c6757b612151aa5127d41bcfc2afeaf0bd98dd3ec01446223d16f078358e",
+  "sourceSnapshot": "no-watermark-module-1.1.2",
+  "sourceInventorySha256": "0246cb269d0f8747204d6f76f0dfc53860b5286e4a834a6628bf5ef85ace9456",
+  "license": "AGPL-3.0-only",
+  "checks": {
+    "standaloneJvmTests": {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "staticHostApks": [
+      "48.0.4",
+      "48.1.3"
+    ],
+    "managerArchiveManifestDexConfigValidators": "PASS",
+    "allArchiveEntriesMatchStandaloneRebuild": true,
+    "device": "Requesting user confirmed working downloads without a watermark on TikTok 48.1.4 on 2026-12-12 using the exact original ZIP. Android version and detailed manual scenario matrix were not provided.",
+    "changes": "Tries H.264 after unusable or throwing playback getter, adds source-selection diagnostics, and uses structural discovery without TikTok version-number or adapter-metadata gates."
+  }
+}
